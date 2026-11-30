@@ -1,0 +1,72 @@
+import type { BadgeVariant } from '@/components/ui/badge'
+import type {
+  ClientType, ContactRole, CreditStatus, FileKind, InstallationType, InvoiceStatus, PaymentMethod, PaymentStatus,
+  Platform, QuoteStatus, QuoteType, RenewalKind, Role, SiteStatus, VaultCategory
+} from './types'
+
+type Meta = { label: string; variant: BadgeVariant }
+export const entries = <K extends string, V>(o: Record<K, V>) => Object.entries(o) as [K, V][]
+
+export const ROLE_LABELS: Record<Role, string> = {
+  admin: 'Co-Gérant / Admin',
+  integrateur: 'Intégrateur / Technicien domotique',
+  commercial: 'Commercial / Facturation'
+}
+export const CLIENT_TYPE_LABELS: Record<ClientType, string> = { particulier: 'Particulier', entreprise: 'Entreprise / Promoteur' }
+export const CONTACT_ROLE_LABELS: Record<ContactRole, string> = {
+  proprietaire: 'Propriétaire', architecte: 'Architecte', electricien: 'Électricien', gestionnaire: 'Gestionnaire / syndic', autre: 'Autre'
+}
+export const INSTALLATION_LABELS: Record<InstallationType, string> = { residentiel: 'Résidentiel', tertiaire: 'Tertiaire / Immotique' }
+export const SITE_STATUS: Record<SiteStatus, Meta> = {
+  etude: { label: 'En étude', variant: 'slate' },
+  chantier: { label: 'En chantier', variant: 'warning' },
+  service: { label: 'En service', variant: 'success' },
+  maintenance: { label: 'Sous contrat maintenance', variant: 'info' },
+  archive: { label: 'Archivé', variant: 'secondary' }
+}
+export const PLATFORM_LABELS: Record<Platform, string> = {
+  loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', mixte: 'Mixte', autre: 'Autre'
+}
+/** Couleur de chaque plateforme (pastilles, répartition du tableau de bord) */
+export const PLATFORM_COLORS: Record<Platform, string> = {
+  loxone: '#69BE28', home_assistant: '#18BCF2', tuya: '#FF4800', mixte: '#00546E', autre: '#8FA8B0'
+}
+export const VAULT_CATEGORY_LABELS: Record<VaultCategory, string> = {
+  loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', autre: 'Autre écosystème',
+  reseau: 'Réseau & Wi-Fi', video: 'Vidéosurveillance & accès', energie: 'Énergie & CVC'
+}
+export const RENEWAL_LABELS: Record<RenewalKind, string> = {
+  nabu_casa: 'Nabu Casa', dns: 'DNS / Loxone Cloud', maintenance: 'Contrat de maintenance', licence: 'Licence', abonnement: 'Abonnement', autre: 'Autre'
+}
+export const FILE_KIND_LABELS: Record<FileKind, string> = {
+  schema_electrique: 'Schéma électrique', plan_implantation: 'Plan d’implantation', sauvegarde_loxone: 'Sauvegarde .Loxone',
+  snapshot_home_assistant: 'Snapshot Home Assistant (.tar)', pv_reception: 'PV de réception', fiche_intervention: 'Fiche d’intervention',
+  photo: 'Photo', autre: 'Autre document'
+}
+/** Fichiers contenant des identifiants : réservés au coffre-fort */
+export const SENSITIVE_FILE_KINDS: FileKind[] = ['sauvegarde_loxone', 'snapshot_home_assistant']
+
+export const QUOTE_TYPE_LABELS: Record<QuoteType, string> = { proforma: 'Proforma', devis: 'Devis' }
+export const QUOTE_STATUS: Record<QuoteStatus, Meta> = {
+  brouillon: { label: 'Brouillon', variant: 'slate' }, envoye: { label: 'Envoyé', variant: 'info' },
+  accepte: { label: 'Accepté', variant: 'success' }, refuse: { label: 'Refusé', variant: 'danger' },
+  expire: { label: 'Expiré', variant: 'secondary' }, converti: { label: 'Facturé', variant: 'violet' }
+}
+export const INVOICE_STATUS: Record<InvoiceStatus, Meta> = {
+  brouillon: { label: 'Brouillon', variant: 'slate' }, emise: { label: 'Émise', variant: 'info' }, annulee: { label: 'Annulée', variant: 'secondary' }
+}
+export const CREDIT_STATUS: Record<CreditStatus, Meta> = {
+  brouillon: { label: 'Brouillon', variant: 'slate' }, emis: { label: 'Émis', variant: 'violet' }, annule: { label: 'Annulé', variant: 'secondary' }
+}
+export const PAYMENT_STATUS: Record<PaymentStatus, Meta> = {
+  impaye: { label: 'Impayée', variant: 'danger' }, partiel: { label: 'Partielle', variant: 'warning' }, paye: { label: 'Soldée', variant: 'success' }
+}
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  especes: 'Espèces', mobile_money: 'Mobile Money', virement: 'Virement', cheque: 'Chèque', carte: 'Carte bancaire'
+}
+export const AUDIT_ENTITY_LABELS: Record<string, string> = {
+  auth: 'Connexion', 'auth.users': 'Compte', profiles: 'Utilisateur', company_settings: 'Paramètres société', company_assets: 'Cachet',
+  clients: 'Client', client_contacts: 'Contact', sites: 'Site', site_renewals: 'Échéance', site_files: 'Fichier',
+  vault_entries: 'Bloc d’accès (coffre-fort)', catalog_items: 'Article', quotes: 'Devis / proforma', invoices: 'Facture',
+  credit_notes: 'Avoir', payments: 'Règlement'
+}

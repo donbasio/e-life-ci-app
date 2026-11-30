@@ -1,0 +1,38 @@
+# E-LIFE Côte d'Ivoire — application web (Apache / LWS), sous-domaine app.e-life.ci
+# Site statique : les données passent par Supabase (HTTPS).
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # 1. HTTPS obligatoire
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+  # 2. Redirection SPA : toute URL inconnue est servie par index.html
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Content-Security-Policy "frame-ancestors 'none'"
+  Header always set X-Robots-Tag "noindex, nofollow"
+  # index.html et service worker toujours à jour ; fichiers versionnés en cache 1 an
+  <FilesMatch "(index\.html|sw\.js|registerSW\.js|manifest\.webmanifest)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.(js|css|woff2?)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+AddType application/manifest+json .webmanifest
+
+<FilesMatch "^\.(env|git)|\.(sql|map|log)$">
+  Require all denied
+</FilesMatch>

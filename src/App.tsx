@@ -1,0 +1,57 @@
+import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { Require, RequireAuth } from '@/components/layout/guards'
+import { AppLayout } from '@/components/layout/AppLayout'
+import { LoginPage } from '@/features/auth/LoginPage'
+import { DashboardPage } from '@/features/dashboard/DashboardPage'
+import { ClientPage, ClientsPage } from '@/features/clients/ClientPages'
+import { SitePage, SitesPage } from '@/features/sites/SitePages'
+import { VaultPage } from '@/features/vault/VaultPage'
+import { CatalogPage } from '@/features/catalog/CatalogPage'
+import { CreditNotesPage, DocPage, InvoicesPage, QuotesPage } from '@/features/billing/BillingPages'
+import { AtAuditPage as AuditPage, AtSettingsPage as SettingsPage, AtUsersPage as UsersPage } from '@/features/admin/AdminPages'
+
+// BrowserRouter : URL propres (app.e-life.ci/sites/…) ; l'hébergement renvoie tout vers index.html (.htaccess)
+const router = createBrowserRouter([
+  { path: '/connexion', element: <LoginPage /> },
+  {
+    element: <RequireAuth />,
+    children: [{
+      element: <AppLayout />,
+      children: [
+        { index: true, element: <DashboardPage /> },
+        { path: 'clients', element: <ClientsPage /> },
+        { path: 'clients/:id', element: <ClientPage /> },
+        { path: 'sites', element: <SitesPage /> },
+        { path: 'sites/:id', element: <SitePage /> },
+        { path: 'catalogue', element: <CatalogPage /> },
+        { element: <Require permission="vault.access" />, children: [{ path: 'coffre-fort', element: <VaultPage /> }] },
+        {
+          element: <Require permission="billing.access" />,
+          children: [
+            { path: 'devis', element: <QuotesPage /> },
+            { path: 'devis/:id', element: <DocPage kind="quote" key="quote" /> },
+            { path: 'factures', element: <InvoicesPage /> },
+            { path: 'factures/:id', element: <DocPage kind="invoice" key="invoice" /> },
+            { path: 'avoirs', element: <CreditNotesPage /> },
+            { path: 'avoirs/:id', element: <DocPage kind="credit" key="credit" /> }
+          ]
+        },
+        {
+          path: 'admin',
+          element: <Require permission="admin.access" />,
+          children: [
+            { index: true, element: <Navigate to="utilisateurs" replace /> },
+            { path: 'utilisateurs', element: <UsersPage /> },
+            { path: 'audit', element: <AuditPage /> },
+            { path: 'parametres', element: <SettingsPage /> }
+          ]
+        },
+        { path: '*', element: <Navigate to="/" replace /> }
+      ]
+    }]
+  }
+])
+
+export function App() {
+  return <RouterProvider router={router} />
+}

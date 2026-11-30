@@ -1,0 +1,116 @@
+import * as React from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import {
+  BookOpen, ChevronsUpDown, FileMinus2, FileText, KeyRound, LayoutDashboard, LogOut, MapPin, Menu, Receipt, Settings,
+  ShieldCheck, UserSquare2, Users, X, type LucideIcon
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { useAuth } from '@/lib/auth'
+import { ROLE_LABELS } from '@/lib/labels'
+import type { Permission } from '@/lib/permissions'
+import { IdleLogout } from '@/components/IdleLogout'
+import logoLight from '@/assets/logo-elife-horizontal-light.png'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { GlobalSearch } from './GlobalSearch'
+
+interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Permission }
+
+const NAV: { section: string; items: NavItem[] }[] = [
+  { section: 'Supervision', items: [
+    { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+    { to: '/clients', label: 'Clients', icon: UserSquare2 },
+    { to: '/sites', label: 'Sites & installations', icon: MapPin },
+    { to: '/coffre-fort', label: 'Coffre-fort des accès', icon: KeyRound, permission: 'vault.access' }
+  ] },
+  { section: 'Commercial', items: [
+    { to: '/devis', label: 'Proformas & devis', icon: FileText, permission: 'billing.access' },
+    { to: '/factures', label: 'Factures', icon: Receipt, permission: 'billing.access' },
+    { to: '/avoirs', label: 'Avoirs', icon: FileMinus2, permission: 'billing.access' },
+    { to: '/catalogue', label: 'Catalogue', icon: BookOpen }
+  ] },
+  { section: 'Administration', items: [
+    { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users, permission: 'admin.access' },
+    { to: '/admin/audit', label: 'Journal d’audit', icon: ShieldCheck, permission: 'admin.access' },
+    { to: '/admin/parametres', label: 'Paramètres', icon: Settings, permission: 'admin.access' }
+  ] }
+]
+
+export function AppLayout() {
+  const { profile, can, signOut } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [open, setOpen] = React.useState(false)
+  React.useEffect(() => setOpen(false), [location.pathname])
+  const initials = (profile?.full_name || profile?.email || '?').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase()
+
+  const sidebar = (
+    <aside className="safe-top flex h-full w-72 flex-col bg-sidebar text-sidebar-foreground lg:w-64">
+      <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
+        <img src={logoLight} alt="E-LIFE Côte d’Ivoire" className="h-auto w-40 select-none" draggable={false} />
+        <button type="button" className="rounded-md p-1 text-sidebar-muted hover:text-white lg:hidden" onClick={() => setOpen(false)} aria-label="Fermer le menu"><X className="size-5" /></button>
+      </div>
+      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
+        {NAV.map(({ section, items }) => {
+          const visible = items.filter((i) => !i.permission || can(i.permission))
+          if (!visible.length) return null
+          return (
+            <div key={section}>
+              <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-sidebar-muted">{section}</div>
+              <ul className="space-y-0.5">
+                {visible.map(({ to, label, icon: Icon }) => (
+                  <li key={to}>
+                    <NavLink to={to} end={to === '/'} className={({ isActive }) => cn(
+                      'relative flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors',
+                      isActive ? 'bg-sidebar-accent font-medium text-white before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r before:bg-brand'
+                        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-white')}>
+                      <Icon className="size-4" />{label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        })}
+      </nav>
+      <div className="safe-bottom border-t border-white/10 p-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none hover:bg-sidebar-accent/60">
+            <div className="flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ backgroundColor: profile?.color ?? '#00546E' }}>{initials}</div>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-sm font-medium">{profile?.full_name || profile?.email}</div>
+              <div className="truncate text-xs text-sidebar-muted">{profile && ROLE_LABELS[profile.role]}</div>
+            </div>
+            <ChevronsUpDown className="size-4 text-sidebar-muted" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-60">
+            <DropdownMenuLabel>{profile?.email}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={async () => { await signOut(); navigate('/connexion', { replace: true }) }}><LogOut /> Se déconnecter</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </aside>
+  )
+
+  return (
+    <div className="flex h-full">
+      <div className="hidden lg:block">{sidebar}</div>
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <div className="relative h-full w-fit">{sidebar}</div>
+        </div>
+      )}
+      <IdleLogout />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="safe-top sticky top-0 z-30 flex items-center gap-3 border-b bg-background/90 px-4 py-3 backdrop-blur lg:px-8">
+          <button type="button" className="rounded-md p-2 hover:bg-accent lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu className="size-5" /></button>
+          <GlobalSearch />
+        </header>
+        <main className="min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8 lg:py-8"><Outlet /></div>
+        </main>
+      </div>
+    </div>
+  )
+}

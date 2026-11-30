@@ -1,0 +1,139 @@
+-- Scénario E-LIFE exécuté sous RLS (rôle « authenticated »)
+\set ON_ERROR_STOP 1
+insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
+ ('e0000000-0000-0000-0000-00000000000a','cogerant@e-life.ci','{"role":"admin"}','{"full_name":"Co-Gérant"}'),
+ ('e0000000-0000-0000-0000-00000000000b','integ@e-life.ci','{"role":"integrateur"}','{"full_name":"Intégrateur"}'),
+ ('e0000000-0000-0000-0000-00000000000c','commercial@e-life.ci','{"role":"commercial"}','{"full_name":"Commercial"}'),
+ ('e0000000-0000-0000-0000-00000000000d','pirate@e-life.ci','{}','{"role":"admin"}');
+set role authenticated;
+
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000d';
+do $$ begin
+  if private.el_has_role('{admin}') then raise exception 'ECHEC: rôle via user_metadata'; end if;
+  raise notice 'OK  rôle lu uniquement dans app_metadata';
+end $$;
+
+-- ===== COMMERCIAL : client entreprise, contacts, site
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';
+do $$ begin
+  insert into clients (type, name) values ('entreprise', 'Promoteur X');
+  raise exception 'ECHEC: NCC';
+exception when check_violation then raise notice 'OK  NCC obligatoire pour une entreprise';
+end $$;
+insert into clients (id, type, name, ncc, phone) values ('c0000000-0000-0000-0000-000000000001', 'entreprise', 'SCI Les Palmiers', 'CI-778899Z', '+225 07 00 00 00');
+insert into client_contacts (client_id, role, name, phone) values
+  ('c0000000-0000-0000-0000-000000000001', 'architecte', 'Cabinet Kouamé', '+225 05 11 11 11'),
+  ('c0000000-0000-0000-0000-000000000001', 'electricien', 'Elec Pro', '+225 01 22 22 22');
+insert into sites (id, client_id, name, address, platform, status, installation_type) values
+  ('50000000-0000-0000-0000-000000000001', 'c0000000-0000-0000-0000-000000000001', 'Villa Cocody', 'Cocody Riviera 3', 'loxone', 'service', 'residentiel');
+insert into site_renewals (site_id, kind, label, due_date) values
+  ('50000000-0000-0000-0000-000000000001', 'dns', 'DNS Loxone Cloud', current_date + 10);
+
+-- ===== CO-GÉRANT : coffre-fort chiffré
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select vault_save_entry(jsonb_build_object(
+  'site_id', '50000000-0000-0000-0000-000000000001', 'category', 'loxone', 'title', 'Miniserver Gen 2 — Villa',
+  'fields', jsonb_build_array(
+    jsonb_build_object('label', 'N° de série', 'value', '504F94A1B2C3', 'is_secret', false),
+    jsonb_build_object('label', 'URL externe', 'value', 'https://dns.loxonecloud.com/504F94A1B2C3', 'is_secret', false),
+    jsonb_build_object('label', 'Identifiant admin', 'value', 'admin', 'is_secret', false),
+    jsonb_build_object('label', 'Mot de passe admin', 'value', 'S3cr3t-Lox!', 'is_secret', true)))) as entry_id \gset
+do $$
+declare v bytea; f uuid;
+begin
+  reset role;
+  select secret_cipher, id into v, f from vault_fields where label = 'Mot de passe admin';
+  if v is null or position('S3cr3t' in encode(v, 'escape')) > 0 then raise exception 'ECHEC: secret non chiffré'; end if;
+  raise notice 'OK  secret stocké chiffré (pgcrypto AES-256)';
+end $$;
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+do $$ begin
+  perform secret_cipher from vault_fields limit 1;
+  raise exception 'ECHEC: chiffré lisible via API';
+exception when insufficient_privilege then raise notice 'OK  colonne chiffrée illisible via l''API';
+end $$;
+do $$ declare v text; begin
+  v := vault_reveal((select id from vault_fields where label = 'Mot de passe admin'), 'reveal');
+  if v <> 'S3cr3t-Lox!' then raise exception 'ECHEC: déchiffrement %', v; end if;
+  raise notice 'OK  révélation : secret déchiffré pour le Co-Gérant';
+end $$;
+-- Modification sans retaper le secret : il est conservé
+select vault_save_entry(jsonb_build_object('id', :'entry_id', 'site_id', '50000000-0000-0000-0000-000000000001', 'category', 'loxone',
+  'title', 'Miniserver Gen 2 — Villa Cocody', 'fields',
+  (select jsonb_agg(jsonb_build_object('id', id, 'label', label, 'is_secret', is_secret, 'value', case when is_secret then null else value_text end) order by position)
+     from vault_fields where entry_id = :'entry_id')));
+do $$ begin
+  if vault_reveal((select id from vault_fields where label = 'Mot de passe admin'), 'copy') <> 'S3cr3t-Lox!' then raise exception 'ECHEC: secret perdu'; end if;
+  if (select count(*) from vault_access_log) <> 2 then raise exception 'ECHEC: journal des accès'; end if;
+  raise notice 'OK  secret conservé à la modification ; révélation et copie journalisées';
+end $$;
+select kind, title, subtitle from global_search('504F94');
+
+-- ===== INTÉGRATEUR sans autorisation, puis avec
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';
+do $$ begin
+  if (select count(*) from vault_entries) > 0 then raise exception 'ECHEC: intégrateur non autorisé voit le coffre'; end if;
+  perform vault_reveal((select id from vault_fields limit 1));
+  raise exception 'ECHEC: reveal';
+exception when raise_exception then
+  if sqlerrm like 'ECHEC%' then raise; end if; raise notice 'OK  intégrateur sans autorisation : coffre-fort fermé';
+end $$;
+reset role;
+update profiles set vault_access = true where id = 'e0000000-0000-0000-0000-00000000000b';
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';
+do $$ begin
+  if (select count(*) from vault_entries) <> 1 then raise exception 'ECHEC: intégrateur autorisé'; end if;
+  if (select count(*) from quotes) > 0 then raise exception 'ECHEC: intégrateur voit la facturation'; end if;
+  if (select count(*) from vault_access_log) <> 0 then raise exception 'ECHEC: intégrateur voit le journal des autres'; end if;
+  raise notice 'OK  intégrateur autorisé : coffre-fort ouvert, pas de facturation, journal limité à ses accès';
+end $$;
+
+-- ===== COMMERCIAL : jamais le coffre ; devis → facture → acomptes → avoir
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if (select count(*) from vault_entries) > 0 or (select count(*) from global_search('504F94') where kind = 'acces') > 0 then
+    raise exception 'ECHEC: commercial voit le coffre';
+  end if;
+  raise notice 'OK  commercial : coffre-fort invisible (y compris dans la recherche)';
+end $$;
+insert into quotes (id, doc_type, client_id, site_id, title) values
+  ('a0000000-0000-0000-0000-000000000001', 'devis', 'c0000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'Domotique Loxone — Villa Cocody');
+insert into quote_items (quote_id, position, label, quantity, unit_price_ht) values
+  ('a0000000-0000-0000-0000-000000000001', 1, 'Miniserver Loxone Gen. 2', 1, 450000),
+  ('a0000000-0000-0000-0000-000000000001', 2, 'Programmation et paramétrage', 3, 150000);
+select number, total_ttc, valid_until is not null as validite, (select count(*) from installments where quote_id = q.id) as echeances from quotes q;
+select quote_to_invoice('a0000000-0000-0000-0000-000000000001') as inv \gset
+update invoices set status = 'emise' where id = :'inv';
+select number, total_ttc, (select string_agg(label || ' ' || pct, ' | ' order by position) from installments where invoice_id = i.id) from invoices i;
+insert into payments (invoice_id, installment_id, amount, method)
+select :'inv', id, 450000, 'virement' from installments where invoice_id = :'inv' and position = 1;
+do $$ begin
+  if (select payment_status from invoices) <> 'partiel' then raise exception 'ECHEC: statut partiel'; end if;
+  update invoices set total_ttc = 1;
+  raise exception 'ECHEC: facture modifiable';
+exception when raise_exception then
+  if sqlerrm like 'ECHEC%' then raise; end if; raise notice 'OK  facture émise figée, acompte 50 %% encaissé (statut partiel)';
+end $$;
+select invoice_to_credit_note(:'inv') as cn \gset
+update credit_notes set reason = 'Geste commercial' where id = :'cn';
+do $$ begin
+  update credit_notes set status = 'emis' where reason <> '';
+  raise exception 'ECHEC: commercial émet un avoir';
+exception when raise_exception then
+  if sqlerrm like 'ECHEC%' then raise; end if; raise notice 'OK  émission d''avoir réservée au Co-Gérant';
+end $$;
+
+-- ===== Journal d'audit et KPIs
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select log_login();
+select dashboard_kpis();
+do $$ begin
+  if not exists (select 1 from audit_log where action = 'LOGIN') or not exists (select 1 from audit_log where action = 'ISSUE') then
+    raise exception 'ECHEC: audit';
+  end if;
+  if exists (select 1 from audit_log where changes::text like '%S3cr3t%') then raise exception 'ECHEC: secret dans l''audit'; end if;
+  raise notice 'OK  audit : connexions, émissions ; aucun secret dans le journal';
+end $$;
+reset role;
