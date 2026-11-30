@@ -2,7 +2,7 @@ import { Document, Page, Text, View } from '@react-pdf/renderer'
 import { amountInWordsFr, computeTotals, lineHT } from '@/lib/billing'
 import { formatDate, formatFCFA } from '@/lib/format'
 import { BORDER, DocHeader, Footer, GREEN, GREY, HighlightBox, InfoStrip, RED, SignatureBlock, pageNumberProps, SOFT, s } from '@/lib/pdf-theme'
-import { PAYMENT_METHOD_LABELS, PLATFORM_LABELS } from '@/lib/labels'
+import { PAYMENT_METHOD_LABELS, solutionsLabel } from '@/lib/labels'
 import type { Client, Company, CreditNote, Installment, Invoice, Payment, Quote, QuoteType, SaleLine, Site } from '@/lib/types'
 import { installmentAmounts } from '@/features/billing/installments'
 
@@ -65,7 +65,7 @@ export function DocPdf(p: {
           <InfoStrip cells={[
             { label: 'Site / installation', value: p.site.name },
             { label: 'Adresse', value: [p.site.address, p.site.city].filter(Boolean).join(', ') || '—' },
-            { label: 'Solution', value: PLATFORM_LABELS[p.site.platform] }
+            { label: (p.site.solutions?.length ?? 0) > 1 ? 'Solutions' : 'Solution', value: solutionsLabel(p.site) }
           ]} />
         )}
 

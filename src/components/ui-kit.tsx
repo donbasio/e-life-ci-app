@@ -1,4 +1,5 @@
-import { PLATFORM_GROUPS, PLATFORM_LABELS } from '@/lib/labels'
+import { PLATFORM_COLORS, PLATFORM_GROUPS, PLATFORM_LABELS } from '@/lib/labels'
+import type { Platform } from '@/lib/types'
 import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -59,4 +60,43 @@ export function PlatformOptions() {
       </optgroup>
     ))}
   </>)
+}
+
+/** Toutes les solutions d'un site, en pastilles */
+export function SolutionsDots({ site, className }: { site: { solutions?: Platform[] | null; platform: Platform }; className?: string }) {
+  const list = site.solutions?.length ? site.solutions : [site.platform]
+  return (
+    <span className={cn('inline-flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
+      {list.map((k) => <PlatformDot key={k} color={PLATFORM_COLORS[k]} label={PLATFORM_LABELS[k]} />)}
+    </span>
+  )
+}
+
+/** Choix multiple des solutions d'un site (boutons à cocher, groupés) */
+export function SolutionsPicker({ value, onChange, compact }: { value: Platform[]; onChange(v: Platform[]): void; compact?: boolean }) {
+  const toggle = (k: Platform) => {
+    if (value.includes(k)) { if (value.length > 1) onChange(value.filter((x) => x !== k)) }
+    else onChange([...value, k])
+  }
+  return (
+    <div className={cn('space-y-2', compact && 'space-y-1.5')} role="group" aria-label="Solutions">
+      {PLATFORM_GROUPS.map((g) => (
+        <div key={g.label} className="flex flex-wrap items-center gap-1.5">
+          {!compact && <span className="w-36 shrink-0 text-xs font-medium text-muted-foreground">{g.label}</span>}
+          {g.items.map((k) => {
+            const on = value.includes(k)
+            return (
+              <button key={k} type="button" aria-pressed={on} onClick={() => toggle(k)}
+                className={cn('inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors',
+                  on ? 'border-transparent bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-muted')}>
+                <span className="size-2 rounded-full" style={{ backgroundColor: PLATFORM_COLORS[k], boxShadow: on ? '0 0 0 1.5px #fff' : undefined }} />
+                {PLATFORM_LABELS[k]}
+                {on && value[0] === k && value.length > 1 && <span className="opacity-75">· principale</span>}
+              </button>
+            )
+          })}
+        </div>
+      ))}
+    </div>
+  )
 }

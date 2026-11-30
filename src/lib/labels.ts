@@ -28,6 +28,8 @@ export const PLATFORM_LABELS: Record<Platform, string> = {
   loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', mixte: 'Domotique mixte',
   wifi: 'Couverture Wi-Fi', gsm: 'Amplification GSM / 4G', videosurveillance: 'Vidéosurveillance', autre: 'Autre'
 }
+/** Libellé de toutes les solutions d'un site */
+export const solutionsLabel = (s: { solutions?: Platform[] | null; platform: Platform }) => (s.solutions?.length ? s.solutions : [s.platform]).map((k) => PLATFORM_LABELS[k]).join(' · ')
 /** Regroupement des solutions dans les listes de choix */
 export const PLATFORM_GROUPS: { label: string; items: Platform[] }[] = [
   { label: 'Domotique', items: ['loxone', 'home_assistant', 'tuya', 'mixte'] },

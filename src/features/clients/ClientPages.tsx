@@ -7,7 +7,7 @@ import { formatDate, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { useClients, useInvalidate, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { CLIENT_TYPE_LABELS, CONTACT_ROLE_LABELS, entries, INSTALLATION_LABELS, INVOICE_STATUS, PAYMENT_STATUS, PLATFORM_COLORS, PLATFORM_LABELS, QUOTE_STATUS, QUOTE_TYPE_LABELS, SITE_STATUS } from '@/lib/labels'
+import { CLIENT_TYPE_LABELS, CONTACT_ROLE_LABELS, entries, INSTALLATION_LABELS, INVOICE_STATUS, PAYMENT_STATUS, QUOTE_STATUS, QUOTE_TYPE_LABELS, SITE_STATUS } from '@/lib/labels'
 import type { Client, ClientType, Contact, ContactRole, InstallationType, Invoice, Platform, Quote } from '@/lib/types'
 import { EmptyState, PageHeader } from '@/components/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,7 +20,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { InfoRow, PlatformDot, PlatformOptions } from '@/components/ui-kit'
+import { InfoRow, SolutionsDots, SolutionsPicker } from '@/components/ui-kit'
 import { SiteDialog } from '../sites/SitePages'
 
 const nul = (v: string) => (v.trim() ? v.trim() : null)
@@ -65,8 +65,8 @@ export function ClientsPage() {
   )
 }
 
-type SiteDraft = { name: string; address: string; city: string; platform: Platform; installation_type: InstallationType }
-const blankSite = (city = 'Abidjan'): SiteDraft => ({ name: '', address: '', city, platform: 'loxone', installation_type: 'residentiel' })
+type SiteDraft = { name: string; address: string; city: string; solutions: Platform[]; installation_type: InstallationType }
+const blankSite = (city = 'Abidjan'): SiteDraft => ({ name: '', address: '', city, solutions: ['loxone'], installation_type: 'residentiel' })
 
 export function ClientDialog({ open, client, onClose }: { open: boolean; client: Client | null; onClose(createdId?: string): void }) {
   const invalidate = useInvalidate()
@@ -89,7 +89,7 @@ export function ClientDialog({ open, client, onClose }: { open: boolean; client:
       else id = unwrap<{ id: string }>(await sb.from('clients').insert(row).select('id').single()).id
       const sitesRows = client ? [] : newSites.filter((x) => x.name.trim()).map((x) => ({
         client_id: id, name: x.name.trim(), address: nul(x.address), city: nul(x.city),
-        platform: x.platform, installation_type: x.installation_type
+        solutions: x.solutions, platform: x.solutions[0], installation_type: x.installation_type
       }))
       if (sitesRows.length) {
         try {
@@ -135,12 +135,14 @@ export function ClientDialog({ open, client, onClose }: { open: boolean; client:
               {newSites.map((x, i) => {
                 const upd = (p: Partial<SiteDraft>) => setNewSites((l) => l.map((y, j) => (j === i ? { ...y, ...p } : y)))
                 return (
-                  <div key={i} className="grid gap-2 rounded-md border bg-background p-2 sm:grid-cols-[1.3fr_1.3fr_1fr_1fr_auto]">
-                    <Input aria-label="Nom du site" placeholder={i === 0 ? 'Nom du site (ex. Villa Cocody)' : 'Nom du site'} value={x.name} onChange={(e) => upd({ name: e.target.value })} />
-                    <Input aria-label="Adresse du site" placeholder="Adresse / quartier" value={x.address} onChange={(e) => upd({ address: e.target.value })} />
-                    <NativeSelect aria-label="Solution principale" value={x.platform} onChange={(e) => upd({ platform: e.target.value as Platform })}><PlatformOptions /></NativeSelect>
-                    <NativeSelect aria-label="Type d’installation" value={x.installation_type} onChange={(e) => upd({ installation_type: e.target.value as InstallationType })}>{entries(INSTALLATION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect>
-                    <Button type="button" size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Retirer ce site" onClick={() => setNewSites((l) => l.filter((_, j) => j !== i))}><X /></Button>
+                  <div key={i} className="space-y-2 rounded-md border bg-background p-2">
+                    <div className="grid gap-2 sm:grid-cols-[1.3fr_1.3fr_1fr_auto]">
+                      <Input aria-label="Nom du site" placeholder={i === 0 ? 'Nom du site (ex. Villa Cocody)' : 'Nom du site'} value={x.name} onChange={(e) => upd({ name: e.target.value })} />
+                      <Input aria-label="Adresse du site" placeholder="Adresse / quartier" value={x.address} onChange={(e) => upd({ address: e.target.value })} />
+                      <NativeSelect aria-label="Type d’installation" value={x.installation_type} onChange={(e) => upd({ installation_type: e.target.value as InstallationType })}>{entries(INSTALLATION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect>
+                      <Button type="button" size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Retirer ce site" onClick={() => setNewSites((l) => l.filter((_, j) => j !== i))}><X /></Button>
+                    </div>
+                    <SolutionsPicker compact value={x.solutions} onChange={(solutions) => upd({ solutions })} />
                   </div>
                 )
               })}
@@ -244,12 +246,12 @@ export function ClientPage() {
             <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Sites & installations ({clientSites.length})</CardTitle><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></CardHeader>
             {!clientSites.length ? <CardContent><EmptyState icon={MapPin} title="Aucun site">Un client peut avoir plusieurs sites : « Villa Cocody », « Villa Assinie », « Bureaux Plateau »…<div className="mt-3"><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></div></EmptyState></CardContent> : (
               <Table>
-                <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Solution</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Solutions</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {clientSites.map((s) => (
                     <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/sites/${s.id}`)}>
                       <TableCell className="font-medium">{s.name}<div className="text-xs font-normal text-muted-foreground">{[s.address, s.city].filter(Boolean).join(' · ')}</div></TableCell>
-                      <TableCell><PlatformDot color={PLATFORM_COLORS[s.platform]} label={PLATFORM_LABELS[s.platform]} /></TableCell>
+                      <TableCell><SolutionsDots site={s} /></TableCell>
                       <TableCell>{formatDate(s.commissioned_at)}</TableCell>
                       <TableCell><StatusBadge map={SITE_STATUS} value={s.status} /></TableCell>
                     </TableRow>

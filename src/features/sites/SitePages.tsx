@@ -7,7 +7,7 @@ import { formatDate, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { nameOf, useClients, useInvalidate, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { entries, INSTALLATION_LABELS, PLATFORM_COLORS, PLATFORM_LABELS, QUOTE_STATUS, QUOTE_TYPE_LABELS, RENEWAL_LABELS, SITE_STATUS } from '@/lib/labels'
+import { entries, INSTALLATION_LABELS, PLATFORM_LABELS, QUOTE_STATUS, solutionsLabel, QUOTE_TYPE_LABELS, RENEWAL_LABELS, SITE_STATUS } from '@/lib/labels'
 import type { InstallationType, Platform, Quote, Renewal, RenewalKind, Site, SiteStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { EmptyState, PageHeader } from '@/components/PageHeader'
@@ -22,7 +22,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { FilterBar, InfoRow, PlatformDot, PlatformOptions } from '@/components/ui-kit'
+import { FilterBar, InfoRow, SolutionsDots, SolutionsPicker } from '@/components/ui-kit'
 import { VaultPanel } from '../vault/VaultPanel'
 import { SiteFiles } from './SiteFiles'
 
@@ -37,7 +37,7 @@ export function SitesPage() {
   const [platform, setPlatform] = React.useState<Platform | 'tous'>('tous')
   const [status, setStatus] = React.useState<SiteStatus | 'actifs' | 'tous'>('actifs')
   const [creating, setCreating] = React.useState(false)
-  const list = sites?.filter((s) => (platform === 'tous' || s.platform === platform)
+  const list = sites?.filter((s) => (platform === 'tous' || (s.solutions?.length ? s.solutions : [s.platform]).includes(platform))
     && (status === 'tous' || (status === 'actifs' ? s.status !== 'archive' : s.status === status)))
   return (
     <>
@@ -50,13 +50,13 @@ export function SitesPage() {
         {!isLoading && !list?.length ? <div className="p-6"><EmptyState icon={MapPin} title="Aucun site" /></div> : (
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Client</TableHead><TableHead>Solution</TableHead><TableHead>Type</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Client</TableHead><TableHead>Solutions</TableHead><TableHead>Type</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
               <TableBody>
                 {list?.map((s) => (
                   <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/sites/${s.id}`)}>
                     <TableCell className="font-medium">{s.name}<div className="text-xs font-normal text-muted-foreground">{[s.address, s.city].filter(Boolean).join(', ')}</div></TableCell>
                     <TableCell>{nameOf(clients, s.client_id)}</TableCell>
-                    <TableCell><PlatformDot color={PLATFORM_COLORS[s.platform]} label={PLATFORM_LABELS[s.platform]} /></TableCell>
+                    <TableCell><SolutionsDots site={s} /></TableCell>
                     <TableCell className="text-muted-foreground">{INSTALLATION_LABELS[s.installation_type]}</TableCell>
                     <TableCell>{formatDate(s.commissioned_at)}</TableCell>
                     <TableCell><StatusBadge map={SITE_STATUS} value={s.status} /></TableCell>
@@ -75,11 +75,11 @@ export function SitesPage() {
 export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boolean; site: Site | null; defaultClientId?: string; onClose(createdId?: string): void }) {
   const invalidate = useInvalidate()
   const { data: clients } = useClients()
-  const blank = { client_id: defaultClientId ?? '', name: '', address: '', city: 'Abidjan', installation_type: 'residentiel' as InstallationType, platform: 'loxone' as Platform, status: 'etude' as SiteStatus, commissioned_at: '', maintenance_until: '', notes: '' }
+  const blank = { client_id: defaultClientId ?? '', name: '', address: '', city: 'Abidjan', installation_type: 'residentiel' as InstallationType, solutions: ['loxone'] as Platform[], status: 'etude' as SiteStatus, commissioned_at: '', maintenance_until: '', notes: '' }
   const [f, setF] = React.useState(blank)
   React.useEffect(() => {
     if (!open) return
-    setF(site ? { client_id: site.client_id, name: site.name, address: site.address ?? '', city: site.city ?? '', installation_type: site.installation_type, platform: site.platform, status: site.status, commissioned_at: site.commissioned_at ?? '', maintenance_until: site.maintenance_until ?? '', notes: site.notes ?? '' } : blank)
+    setF(site ? { client_id: site.client_id, name: site.name, address: site.address ?? '', city: site.city ?? '', installation_type: site.installation_type, solutions: site.solutions?.length ? site.solutions : [site.platform], status: site.status, commissioned_at: site.commissioned_at ?? '', maintenance_until: site.maintenance_until ?? '', notes: site.notes ?? '' } : blank)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, site])
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }))
@@ -92,7 +92,7 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
       if (!confirm(`Transférer le site « ${site.name} » vers ${to} ?\nLes devis et factures déjà établis restent au nom de l’ancien client.`)) return
     }
     try {
-      const row = { client_id: f.client_id, name: f.name.trim(), address: nul(f.address), city: nul(f.city), installation_type: f.installation_type, platform: f.platform, status: f.status, commissioned_at: f.commissioned_at || null, maintenance_until: f.maintenance_until || null, notes: nul(f.notes) }
+      const row = { client_id: f.client_id, name: f.name.trim(), address: nul(f.address), city: nul(f.city), installation_type: f.installation_type, solutions: f.solutions, platform: f.solutions[0], status: f.status, commissioned_at: f.commissioned_at || null, maintenance_until: f.maintenance_until || null, notes: nul(f.notes) }
       let id = site?.id
       if (site) unwrap(await sb.from('sites').update(row).eq('id', site.id))
       else id = unwrap<{ id: string }>(await sb.from('sites').insert(row).select('id').single()).id
@@ -100,7 +100,7 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
       await invalidate('sites', 'kpis')
       if (again.current) {
         again.current = false
-        setF({ ...blank, city: f.city, platform: f.platform, installation_type: f.installation_type })
+        setF({ ...blank, city: f.city, solutions: f.solutions, installation_type: f.installation_type })
         return
       }
       onClose(site ? undefined : id)
@@ -124,7 +124,7 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
             <Field label="Type d’installation"><NativeSelect value={f.installation_type} onChange={(e) => set({ installation_type: e.target.value as InstallationType })}>{entries(INSTALLATION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></Field>
             <Field label="Adresse"><Input value={f.address} onChange={(e) => set({ address: e.target.value })} /></Field>
             <Field label="Ville"><Input value={f.city} onChange={(e) => set({ city: e.target.value })} /></Field>
-            <Field label="Solution principale"><NativeSelect value={f.platform} onChange={(e) => set({ platform: e.target.value as Platform })}><PlatformOptions /></NativeSelect></Field>
+            <Field label="Solutions installées (plusieurs choix possibles)" className="sm:col-span-2"><SolutionsPicker value={f.solutions} onChange={(solutions) => set({ solutions })} /></Field>
             <Field label="Statut"><NativeSelect value={f.status} onChange={(e) => set({ status: e.target.value as SiteStatus })}>{entries(SITE_STATUS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</NativeSelect></Field>
             <Field label="Date de mise en service"><Input type="date" value={f.commissioned_at} onChange={(e) => set({ commissioned_at: e.target.value })} /></Field>
             <Field label="Fin du contrat de maintenance"><Input type="date" value={f.maintenance_until} onChange={(e) => set({ maintenance_until: e.target.value })} /></Field>
@@ -181,7 +181,7 @@ export function SitePage() {
       <Button variant="ghost" size="sm" asChild className="mb-2 -ml-2"><Link to="/sites"><ArrowLeft /> Sites</Link></Button>
       <PageHeader
         title={site.name}
-        description={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge map={SITE_STATUS} value={site.status} /><PlatformDot color={PLATFORM_COLORS[site.platform]} label={PLATFORM_LABELS[site.platform]} /> · <Link className="hover:underline" to={`/clients/${site.client_id}`}>{nameOf(clients, site.client_id)}</Link></span>}
+        description={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge map={SITE_STATUS} value={site.status} /><SolutionsDots site={site} /> · <Link className="hover:underline" to={`/clients/${site.client_id}`}>{nameOf(clients, site.client_id)}</Link></span>}
         actions={<>
           <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Modifier</Button>
           {can('delete') && <Button variant="outline" className="text-destructive" onClick={() => void removeSite()}><Trash2 /> Supprimer</Button>}
@@ -203,7 +203,7 @@ export function SitePage() {
                 <dl className="divide-y">
                   <InfoRow label="Adresse">{[site.address, site.city].filter(Boolean).join(', ') || '—'}</InfoRow>
                   <InfoRow label="Type">{INSTALLATION_LABELS[site.installation_type]}</InfoRow>
-                  <InfoRow label="Solution principale">{PLATFORM_LABELS[site.platform]}</InfoRow>
+                  <InfoRow label={site.solutions?.length > 1 ? 'Solutions' : 'Solution'}>{solutionsLabel(site)}</InfoRow>
                   <InfoRow label="Mise en service">{formatDate(site.commissioned_at)}</InfoRow>
                   <InfoRow label="Contrat de maintenance">{site.maintenance_until ? `jusqu’au ${formatDate(site.maintenance_until)}` : '—'}</InfoRow>
                 </dl>

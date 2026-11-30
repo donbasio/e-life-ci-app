@@ -13,7 +13,7 @@ const company: Company = {
   default_installments: [], invoice_footer: 'Merci pour votre confiance.', quote_footer: 'Partenaire officiel Loxone (Silver Partner).'
 }
 const client: Client = { id: 'c', type: 'entreprise', name: 'SCI Les Palmiers', ncc: 'CI-778899Z', rccm: null, phone: '+225 07 00 00 00', email: null, address: 'Cocody Riviera 3', city: 'Abidjan', notes: null, created_at: '' }
-const site: Site = { id: 's', client_id: 'c', name: 'Villa Cocody', address: 'Riviera 3', city: 'Abidjan', installation_type: 'residentiel', platform: 'loxone', status: 'chantier', commissioned_at: null, maintenance_until: null, notes: null, created_at: '' }
+const site: Site = { id: 's', client_id: 'c', name: 'Villa Cocody', address: 'Riviera 3', city: 'Abidjan', installation_type: 'residentiel', platform: 'loxone', solutions: ['loxone', 'wifi'], status: 'chantier', commissioned_at: null, maintenance_until: null, notes: null, created_at: '' }
 const items: SaleLine[] = [
   { catalog_id: null, position: 1, label: 'Miniserver Loxone Gen. 2', quantity: 1, unit_price_ht: 450000, discount_pct: 0, vat_rate: 0 },
   { catalog_id: null, position: 2, label: 'Tree Extension Loxone', quantity: 2, unit_price_ht: 180000, discount_pct: 10, vat_rate: 0 },

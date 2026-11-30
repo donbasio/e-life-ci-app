@@ -87,6 +87,8 @@ export interface Site {
   city: string | null
   installation_type: InstallationType
   platform: Platform
+  /** Solutions installées (la première = principale, recopiée dans platform) */
+  solutions: Platform[]
   status: SiteStatus
   commissioned_at: string | null
   maintenance_until: string | null

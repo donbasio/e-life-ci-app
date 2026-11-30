@@ -170,3 +170,19 @@ do $$ begin
   raise notice 'OK  plusieurs sites par client ; devis limité aux sites du client';
 end $$;
 reset role;
+
+-- ===== Plusieurs solutions par site
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+insert into sites (client_id, name, solutions) values ('c0000000-0000-0000-0000-0000000000f1', 'Villa Bingerville', '{loxone,wifi,videosurveillance,wifi}');
+update sites set status = 'service' where name = 'Villa Bingerville';
+do $$ declare k jsonb := dashboard_kpis(); begin
+  if (select solutions from sites where name = 'Villa Bingerville') <> '{loxone,wifi,videosurveillance}' then raise exception 'ECHEC: solutions'; end if;
+  if (select platform from sites where name = 'Villa Bingerville') <> 'loxone' then raise exception 'ECHEC: solution principale'; end if;
+  if (k -> 'sites_by_platform' ->> 'videosurveillance')::int < 1 then raise exception 'ECHEC: KPI solutions'; end if;
+  if not exists (select 1 from global_search('videosurv') where title = 'Villa Bingerville') then raise exception 'ECHEC: recherche solution'; end if;
+  update sites set platform = 'gsm' where name = 'Villa Bingerville';
+  if (select solutions from sites where name = 'Villa Bingerville') <> '{gsm}' then raise exception 'ECHEC: compat platform'; end if;
+  raise notice 'OK  plusieurs solutions par site (sans doublon, KPI, recherche, compatibilité)';
+end $$;
+reset role;
