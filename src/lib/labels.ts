@@ -25,11 +25,19 @@ export const SITE_STATUS: Record<SiteStatus, Meta> = {
   archive: { label: 'Archivé', variant: 'secondary' }
 }
 export const PLATFORM_LABELS: Record<Platform, string> = {
-  loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', mixte: 'Mixte', autre: 'Autre'
+  loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', mixte: 'Domotique mixte',
+  wifi: 'Couverture Wi-Fi', gsm: 'Amplification GSM / 4G', videosurveillance: 'Vidéosurveillance', autre: 'Autre'
 }
+/** Regroupement des solutions dans les listes de choix */
+export const PLATFORM_GROUPS: { label: string; items: Platform[] }[] = [
+  { label: 'Domotique', items: ['loxone', 'home_assistant', 'tuya', 'mixte'] },
+  { label: 'Réseaux & sécurité', items: ['wifi', 'gsm', 'videosurveillance'] },
+  { label: 'Autre', items: ['autre'] }
+]
 /** Couleur de chaque plateforme (pastilles, répartition du tableau de bord) */
 export const PLATFORM_COLORS: Record<Platform, string> = {
-  loxone: '#69BE28', home_assistant: '#18BCF2', tuya: '#FF4800', mixte: '#00546E', autre: '#8FA8B0'
+  loxone: '#69BE28', home_assistant: '#18BCF2', tuya: '#FF4800', mixte: '#00546E',
+  wifi: '#7C5CFF', gsm: '#F5A524', videosurveillance: '#E5484D', autre: '#8FA8B0'
 }
 export const VAULT_CATEGORY_LABELS: Record<VaultCategory, string> = {
   loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', autre: 'Autre écosystème',

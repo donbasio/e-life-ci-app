@@ -44,7 +44,7 @@ export function DashboardPage() {
       )}
       <div className="grid gap-6 xl:grid-cols-3">
         <Card>
-          <CardHeader><CardTitle className="text-base">Sites actifs par plateforme</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Sites actifs par solution</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {platforms.map(({ p, label, n }) => (
               <div key={p}>

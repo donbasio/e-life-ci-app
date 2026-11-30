@@ -20,7 +20,7 @@ import { NativeSelect } from '@/components/ui/native-select'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { InfoRow, PlatformDot } from '@/components/ui-kit'
+import { InfoRow, PlatformDot, PlatformOptions } from '@/components/ui-kit'
 import { SiteDialog } from '../sites/SitePages'
 
 const nul = (v: string) => (v.trim() ? v.trim() : null)
@@ -138,7 +138,7 @@ export function ClientDialog({ open, client, onClose }: { open: boolean; client:
                   <div key={i} className="grid gap-2 rounded-md border bg-background p-2 sm:grid-cols-[1.3fr_1.3fr_1fr_1fr_auto]">
                     <Input aria-label="Nom du site" placeholder={i === 0 ? 'Nom du site (ex. Villa Cocody)' : 'Nom du site'} value={x.name} onChange={(e) => upd({ name: e.target.value })} />
                     <Input aria-label="Adresse du site" placeholder="Adresse / quartier" value={x.address} onChange={(e) => upd({ address: e.target.value })} />
-                    <NativeSelect aria-label="Plateforme" value={x.platform} onChange={(e) => upd({ platform: e.target.value as Platform })}>{entries(PLATFORM_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect>
+                    <NativeSelect aria-label="Solution principale" value={x.platform} onChange={(e) => upd({ platform: e.target.value as Platform })}><PlatformOptions /></NativeSelect>
                     <NativeSelect aria-label="Type d’installation" value={x.installation_type} onChange={(e) => upd({ installation_type: e.target.value as InstallationType })}>{entries(INSTALLATION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect>
                     <Button type="button" size="icon" variant="ghost" className="text-muted-foreground hover:text-destructive" aria-label="Retirer ce site" onClick={() => setNewSites((l) => l.filter((_, j) => j !== i))}><X /></Button>
                   </div>
@@ -244,7 +244,7 @@ export function ClientPage() {
             <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Sites & installations ({clientSites.length})</CardTitle><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></CardHeader>
             {!clientSites.length ? <CardContent><EmptyState icon={MapPin} title="Aucun site">Un client peut avoir plusieurs sites : « Villa Cocody », « Villa Assinie », « Bureaux Plateau »…<div className="mt-3"><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></div></EmptyState></CardContent> : (
               <Table>
-                <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Plateforme</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Solution</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {clientSites.map((s) => (
                     <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/sites/${s.id}`)}>

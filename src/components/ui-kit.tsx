@@ -1,3 +1,4 @@
+import { PLATFORM_GROUPS, PLATFORM_LABELS } from '@/lib/labels'
 import * as React from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -48,3 +49,14 @@ export function PlatformDot({ color, label }: { color: string; label: string }) 
 }
 
 export const qty = (n: number | string | null | undefined) => Number(n ?? 0).toLocaleString('fr-FR', { maximumFractionDigits: 2 })
+
+/** Options groupées « Solution principale » (Domotique / Réseaux & sécurité) */
+export function PlatformOptions() {
+  return (<>
+    {PLATFORM_GROUPS.map((g) => (
+      <optgroup key={g.label} label={g.label}>
+        {g.items.map((k) => <option key={k} value={k}>{PLATFORM_LABELS[k]}</option>)}
+      </optgroup>
+    ))}
+  </>)
+}

@@ -65,7 +65,7 @@ export function DocPdf(p: {
           <InfoStrip cells={[
             { label: 'Site / installation', value: p.site.name },
             { label: 'Adresse', value: [p.site.address, p.site.city].filter(Boolean).join(', ') || '—' },
-            { label: 'Plateforme', value: PLATFORM_LABELS[p.site.platform] }
+            { label: 'Solution', value: PLATFORM_LABELS[p.site.platform] }
           ]} />
         )}
 

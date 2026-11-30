@@ -22,7 +22,7 @@ import { StatusBadge } from '@/components/StatusBadge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { FilterBar, InfoRow, PlatformDot } from '@/components/ui-kit'
+import { FilterBar, InfoRow, PlatformDot, PlatformOptions } from '@/components/ui-kit'
 import { VaultPanel } from '../vault/VaultPanel'
 import { SiteFiles } from './SiteFiles'
 
@@ -43,14 +43,14 @@ export function SitesPage() {
     <>
       <PageHeader title="Sites & installations" description="Villas, appartements, bureaux et immeubles équipés ou en projet." actions={<Button onClick={() => setCreating(true)}><Plus /> Nouveau site</Button>} />
       <div className="mb-4 flex flex-col gap-2">
-        <FilterBar<Platform | 'tous'> value={platform} onChange={setPlatform} options={[['tous', 'Toutes plateformes'], ...entries(PLATFORM_LABELS)]} />
+        <FilterBar<Platform | 'tous'> value={platform} onChange={setPlatform} options={[['tous', 'Toutes solutions'], ...entries(PLATFORM_LABELS)]} />
         <FilterBar<SiteStatus | 'actifs' | 'tous'> value={status} onChange={setStatus} options={[['actifs', 'Actifs'], ...entries(SITE_STATUS).map(([k, m]) => [k, m.label] as [SiteStatus, string]), ['tous', 'Tous']]} />
       </div>
       <Card className="overflow-hidden">
         {!isLoading && !list?.length ? <div className="p-6"><EmptyState icon={MapPin} title="Aucun site" /></div> : (
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Client</TableHead><TableHead>Plateforme</TableHead><TableHead>Type</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Client</TableHead><TableHead>Solution</TableHead><TableHead>Type</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
               <TableBody>
                 {list?.map((s) => (
                   <TableRow key={s.id} className="cursor-pointer" onClick={() => navigate(`/sites/${s.id}`)}>
@@ -124,7 +124,7 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
             <Field label="Type d’installation"><NativeSelect value={f.installation_type} onChange={(e) => set({ installation_type: e.target.value as InstallationType })}>{entries(INSTALLATION_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></Field>
             <Field label="Adresse"><Input value={f.address} onChange={(e) => set({ address: e.target.value })} /></Field>
             <Field label="Ville"><Input value={f.city} onChange={(e) => set({ city: e.target.value })} /></Field>
-            <Field label="Plateforme principale"><NativeSelect value={f.platform} onChange={(e) => set({ platform: e.target.value as Platform })}>{entries(PLATFORM_LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</NativeSelect></Field>
+            <Field label="Solution principale"><NativeSelect value={f.platform} onChange={(e) => set({ platform: e.target.value as Platform })}><PlatformOptions /></NativeSelect></Field>
             <Field label="Statut"><NativeSelect value={f.status} onChange={(e) => set({ status: e.target.value as SiteStatus })}>{entries(SITE_STATUS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</NativeSelect></Field>
             <Field label="Date de mise en service"><Input type="date" value={f.commissioned_at} onChange={(e) => set({ commissioned_at: e.target.value })} /></Field>
             <Field label="Fin du contrat de maintenance"><Input type="date" value={f.maintenance_until} onChange={(e) => set({ maintenance_until: e.target.value })} /></Field>
@@ -203,7 +203,7 @@ export function SitePage() {
                 <dl className="divide-y">
                   <InfoRow label="Adresse">{[site.address, site.city].filter(Boolean).join(', ') || '—'}</InfoRow>
                   <InfoRow label="Type">{INSTALLATION_LABELS[site.installation_type]}</InfoRow>
-                  <InfoRow label="Plateforme">{PLATFORM_LABELS[site.platform]}</InfoRow>
+                  <InfoRow label="Solution principale">{PLATFORM_LABELS[site.platform]}</InfoRow>
                   <InfoRow label="Mise en service">{formatDate(site.commissioned_at)}</InfoRow>
                   <InfoRow label="Contrat de maintenance">{site.maintenance_until ? `jusqu’au ${formatDate(site.maintenance_until)}` : '—'}</InfoRow>
                 </dl>
