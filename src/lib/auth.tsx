@@ -10,6 +10,7 @@ interface AuthValue {
   loading: boolean
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
+  refreshProfile(): Promise<void>
   can(p: Permission): boolean
 }
 
@@ -79,8 +80,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await sb.auth.signOut()
       setProfile(null)
     },
+    refreshProfile: () => load(session),
     can: (p) => canDo(profile, p)
-  }), [session, profile, loading])
+  }), [session, profile, loading, load])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

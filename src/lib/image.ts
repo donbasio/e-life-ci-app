@@ -22,3 +22,27 @@ export async function toRgbaPng(src: string, maxWidth = 1200): Promise<string> {
   ctx.drawImage(img, 0, 0, w, h)
   return canvas.toDataURL('image/png')
 }
+
+/** Photo de profil : recadrage carré centré, 256 px, JPEG ~85 % (≈ 20–40 Ko) */
+export async function toAvatarDataUrl(file: File, size = 256): Promise<string> {
+  const src = await new Promise<string>((res, rej) => {
+    const r = new FileReader()
+    r.onload = () => res(r.result as string)
+    r.onerror = rej
+    r.readAsDataURL(file)
+  })
+  const img = await new Promise<HTMLImageElement>((res, rej) => {
+    const i = new Image()
+    i.onload = () => res(i)
+    i.onerror = () => rej(new Error('Image illisible : utilisez un fichier JPEG ou PNG.'))
+    i.src = src
+  })
+  const side = Math.min(img.naturalWidth, img.naturalHeight)
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size)
+  return canvas.toDataURL('image/jpeg', 0.85)
+}

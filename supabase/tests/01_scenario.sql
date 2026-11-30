@@ -137,3 +137,19 @@ do $$ begin
   raise notice 'OK  audit : connexions, émissions ; aucun secret dans le journal';
 end $$;
 reset role;
+
+-- ===== Photos : posées par le Co-Gérant uniquement ; image absente du journal
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+update profiles set avatar = 'data:image/jpeg;base64,AAAA' where id = 'e0000000-0000-0000-0000-00000000000b';
+update clients set notes = 'test audit' where id = 'c0000000-0000-0000-0000-000000000001';
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';
+update profiles set avatar = 'data:image/jpeg;base64,BBBB' where id = 'e0000000-0000-0000-0000-00000000000c';
+reset role;
+do $$ begin
+  if (select avatar from profiles where id = 'e0000000-0000-0000-0000-00000000000b') is null then raise exception 'ECHEC: photo admin'; end if;
+  if (select avatar from profiles where id = 'e0000000-0000-0000-0000-00000000000c') is not null then raise exception 'ECHEC: commercial a changé sa photo'; end if;
+  if exists (select 1 from audit_log where changes::text like '%base64%') then raise exception 'ECHEC: image dans l''audit'; end if;
+  if not exists (select 1 from audit_log where changes ? 'photo') then raise exception 'ECHEC: changement de photo non tracé'; end if;
+  raise notice 'OK  photos : Co-Gérant seul, changement tracé sans l''image';
+end $$;

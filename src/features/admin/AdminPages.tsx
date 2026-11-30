@@ -1,9 +1,10 @@
 import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ImageUp, KeyRound, Loader2, MoreHorizontal, Pencil, Power, Save, Trash2, UserPlus } from 'lucide-react'
+import { Camera, ImageOff, ImageUp, KeyRound, Loader2, MoreHorizontal, Pencil, Power, Save, Trash2, UserPlus } from 'lucide-react'
 import { formatDate, formatDateTime } from '@/lib/format'
-import { toRgbaPng } from '@/lib/image'
+import { toAvatarDataUrl, toRgbaPng } from '@/lib/image'
+import { Avatar } from '@/components/Avatar'
 import { PageHeader } from '@/components/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -32,7 +33,7 @@ function generatePassword(): string {
 type DState = { mode: 'create' } | { mode: 'edit'; user: AtProfile } | { mode: 'password'; user: AtProfile } | null
 
 export function AtUsersPage() {
-  const { profile: me } = useAtAuth()
+  const { profile: me, refreshProfile } = useAtAuth()
   const { data: users } = useAtProfiles()
   const admin = useAtAdminUsers()
   const [dialog, setDialog] = React.useState<DState>(null)
@@ -62,6 +63,36 @@ export function AtUsersPage() {
       toast.error((err as Error).message)
     }
   }
+  const photoInput = React.useRef<HTMLInputElement>(null)
+  const [photoFor, setPhotoFor] = React.useState<AtProfile | null>(null)
+  const invalidateAll = useInvalidate()
+  function pickPhoto(u: AtProfile) {
+    setPhotoFor(u)
+    photoInput.current?.click()
+  }
+  async function setPhoto(u: AtProfile, avatar: string | null) {
+    try {
+      const res = await at.from('profiles').update({ avatar }).eq('id', u.id).select('id')
+      if (res.error) throw new Error(res.error.message)
+      if (!res.data?.length) throw new Error('Modification refusée : réservée au Co-Gérant.')
+      toast.success(avatar ? `Photo de ${u.full_name || u.email} enregistrée` : 'Photo retirée')
+      await invalidateAll('profiles')
+      if (u.id === me?.id) await refreshProfile()
+    } catch (err) {
+      toast.error((err as Error).message)
+    }
+  }
+  async function onPhotoFile(file: File | undefined) {
+    if (!file || !photoFor) return
+    try {
+      await setPhoto(photoFor, await toAvatarDataUrl(file))
+    } catch (err) {
+      toast.error((err as Error).message)
+    } finally {
+      if (photoInput.current) photoInput.current.value = ''
+    }
+  }
+
   async function toggle(u: AtProfile) {
     if (!confirm(u.is_active ? `Désactiver le compte de ${u.full_name} ?` : `Réactiver le compte de ${u.full_name} ?`)) return
     try {
@@ -75,6 +106,7 @@ export function AtUsersPage() {
   return (
     <>
       <PageHeader title="Utilisateurs" description="Comptes E-LIFE Côte d’Ivoire. Inscriptions publiques désactivées ; seul le Co-Gérant crée les comptes." actions={<Button onClick={() => open({ mode: 'create' })}><UserPlus /> Nouvel utilisateur</Button>} />
+      <input ref={photoInput} type="file" hidden accept="image/jpeg,image/png,image/webp" onChange={(e) => void onPhotoFile(e.target.files?.[0])} />
       <Card className="overflow-hidden">
         <Table>
           <TableHeader><TableRow><TableHead>Utilisateur</TableHead><TableHead>Rôle</TableHead><TableHead>Coffre-fort</TableHead><TableHead>Téléphone</TableHead><TableHead>Créé le</TableHead><TableHead>Statut</TableHead><TableHead className="w-12" /></TableRow></TableHeader>
@@ -83,7 +115,10 @@ export function AtUsersPage() {
               <TableRow key={u.id}>
                 <TableCell>
                   <div className="flex items-center gap-3">
-                    <div className="flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ backgroundColor: u.color }}>{(u.full_name || u.email).slice(0, 2).toUpperCase()}</div>
+                    <button type="button" title="Changer la photo" onClick={() => pickPhoto(u)} className="group relative rounded-full">
+                      <Avatar profile={u} className="size-10" />
+                      <span className="absolute inset-0 hidden items-center justify-center rounded-full bg-black/45 text-white group-hover:flex"><Camera className="size-4" /></span>
+                    </button>
                     <div><div className="font-medium">{u.full_name || '—'}{u.id === me?.id && <span className="ml-2 text-xs text-muted-foreground">(vous)</span>}</div><div className="text-xs text-muted-foreground">{u.email}</div></div>
                   </div>
                 </TableCell>
@@ -98,6 +133,8 @@ export function AtUsersPage() {
                     <DropdownMenuContent align="end">
                       <DropdownMenuItem onSelect={() => open({ mode: 'edit', user: u })}><Pencil /> Modifier</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => open({ mode: 'password', user: u })}><KeyRound /> Réinitialiser le mot de passe</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => pickPhoto(u)}><Camera /> {u.avatar ? 'Changer la photo' : 'Ajouter une photo'}</DropdownMenuItem>
+                      {u.avatar && <DropdownMenuItem onSelect={() => void setPhoto(u, null)}><ImageOff /> Retirer la photo</DropdownMenuItem>}
                       {u.id !== me?.id && <DropdownMenuItem onSelect={() => void toggle(u)}><Power /> {u.is_active ? 'Désactiver' : 'Réactiver'}</DropdownMenuItem>}
                     </DropdownMenuContent>
                   </DropdownMenu>

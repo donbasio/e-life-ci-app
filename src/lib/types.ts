@@ -24,6 +24,7 @@ export interface Profile {
   vault_access: boolean
   is_active: boolean
   color: string
+  avatar: string | null
   created_at: string
 }
 

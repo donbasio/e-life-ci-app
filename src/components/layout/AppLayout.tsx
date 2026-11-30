@@ -10,6 +10,7 @@ import { ROLE_LABELS } from '@/lib/labels'
 import type { Permission } from '@/lib/permissions'
 import { IdleLogout } from '@/components/IdleLogout'
 import { Logo } from '@/components/Logo'
+import { Avatar } from '@/components/Avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { GlobalSearch } from './GlobalSearch'
 
@@ -41,7 +42,6 @@ export function AppLayout() {
   const location = useLocation()
   const [open, setOpen] = React.useState(false)
   React.useEffect(() => setOpen(false), [location.pathname])
-  const initials = (profile?.full_name || profile?.email || '?').split(/\s+/).map((s) => s[0]).join('').slice(0, 2).toUpperCase()
 
   const sidebar = (
     <aside className="safe-top flex h-full w-72 flex-col bg-sidebar text-sidebar-foreground lg:w-64">
@@ -75,7 +75,7 @@ export function AppLayout() {
       <div className="safe-bottom border-t border-white/10 p-3">
         <DropdownMenu>
           <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left outline-none hover:bg-sidebar-accent/60">
-            <div className="flex size-8 items-center justify-center rounded-full text-xs font-semibold text-white" style={{ backgroundColor: profile?.color ?? '#00546E' }}>{initials}</div>
+            <Avatar profile={profile} className="size-9" />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="truncate text-sm font-medium">{profile?.full_name || profile?.email}</div>
               <div className="truncate text-xs text-sidebar-muted">{profile && ROLE_LABELS[profile.role]}</div>

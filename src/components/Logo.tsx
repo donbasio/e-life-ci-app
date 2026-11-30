@@ -35,7 +35,7 @@ export function Logo({ variant = 'light', size = 'md', className }: { variant?: 
       <LogoMark variant={variant} className={big ? 'size-14' : 'size-10'} />
       <span className="flex flex-col items-center">
         <span className={cn('elife-logo-word', big ? 'text-[34px]' : 'text-2xl')}><em>e</em>-LIFE</span>
-        <small className={cn('elife-logo-sub', big ? 'text-[13px]' : 'text-[10px]')}>Côte d’Ivoire</small>
+        <small className={cn('elife-logo-sub', big ? 'text-[12px]' : 'text-[10px]')}>Côte d’Ivoire</small>
       </span>
     </span>
   )

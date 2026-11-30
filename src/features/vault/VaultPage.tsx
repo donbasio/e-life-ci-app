@@ -13,6 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FilterBar } from '@/components/ui-kit'
+import { Avatar } from '@/components/Avatar'
 import { CATEGORY_COLORS } from './VaultPanel'
 
 export function useVaultLog(limit = 20) {
@@ -31,7 +32,7 @@ export function VaultLogTable({ rows, showUser }: { rows?: VaultAccess[]; showUs
         {rows?.map((r) => (
           <TableRow key={r.id}>
             <TableCell className="whitespace-nowrap text-muted-foreground">{formatDateTime(r.created_at)}</TableCell>
-            {showUser && <TableCell>{nameOf(profiles, r.user_id)}</TableCell>}
+            {showUser && <TableCell><span className="inline-flex items-center gap-2"><Avatar profile={profiles?.find((p) => p.id === r.user_id)} className="size-6 text-[10px]" />{nameOf(profiles, r.user_id)}</span></TableCell>}
             <TableCell>{r.action === 'reveal' ? <Badge variant="warning"><Eye className="mr-1 size-3" /> Révélé</Badge> : <Badge variant="info"><CopyIcon className="mr-1 size-3" /> Copié</Badge>}</TableCell>
             <TableCell><div className="font-medium">{r.field_label}</div><div className="text-xs text-muted-foreground">{r.entry_title}</div></TableCell>
             <TableCell>{r.site_id ? <Link className="hover:underline" to={`/sites/${r.site_id}?onglet=acces`}>{r.site_name}</Link> : r.site_name}<div className="text-xs text-muted-foreground">{r.client_name}</div></TableCell>
