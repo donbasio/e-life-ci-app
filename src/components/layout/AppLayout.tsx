@@ -9,7 +9,7 @@ import { useAuth } from '@/lib/auth'
 import { ROLE_LABELS } from '@/lib/labels'
 import type { Permission } from '@/lib/permissions'
 import { IdleLogout } from '@/components/IdleLogout'
-import logoLight from '@/assets/logo-elife-horizontal-light.png'
+import { Logo } from '@/components/Logo'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { GlobalSearch } from './GlobalSearch'
 
@@ -46,7 +46,7 @@ export function AppLayout() {
   const sidebar = (
     <aside className="safe-top flex h-full w-72 flex-col bg-sidebar text-sidebar-foreground lg:w-64">
       <div className="flex items-center justify-between border-b border-white/10 px-6 py-5">
-        <img src={logoLight} alt="E-LIFE Côte d’Ivoire" className="h-auto w-40 select-none" draggable={false} />
+        <Logo variant="dark" />
         <button type="button" className="rounded-md p-1 text-sidebar-muted hover:text-white lg:hidden" onClick={() => setOpen(false)} aria-label="Fermer le menu"><X className="size-5" /></button>
       </div>
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">

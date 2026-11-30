@@ -7,8 +7,7 @@ import { LOGOUT_REASON_KEY } from '@/components/IdleLogout'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Field } from '@/components/ui/field'
-import logoLight from '@/assets/logo-elife-light.png'
-import logo from '@/assets/logo-elife-horizontal.png'
+import { Logo } from '@/components/Logo'
 
 export function LoginPage() {
   const { session, profile, signIn } = useAuth()
@@ -43,7 +42,7 @@ export function LoginPage() {
       <div className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex">
         <div className="pointer-events-none absolute -right-32 -top-32 size-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(232,108,53,.28),transparent)]" />
         <div className="pointer-events-none absolute -bottom-40 -left-24 size-[520px] rounded-full bg-[radial-gradient(closest-side,rgba(0,84,110,.55),transparent)]" />
-        <img src={logoLight} alt="E-LIFE Côte d’Ivoire" className="relative w-40 select-none" draggable={false} />
+        <Logo variant="dark" size="lg" className="relative" />
         <div className="relative max-w-md">
           <h1 className="text-3xl font-semibold leading-tight text-white">La maison <span className="text-brand">intelligente</span>, gérée avec exigence.</h1>
           <p className="mt-4 text-sidebar-muted">Clients, installations Loxone, Home Assistant et Tuya, coffre-fort des accès chiffré, devis et factures.</p>
@@ -53,7 +52,7 @@ export function LoginPage() {
       </div>
       <div className="flex items-center justify-center p-6 sm:p-8">
         <form onSubmit={onSubmit} className="w-full max-w-sm space-y-6">
-          <img src={logo} alt="E-LIFE" className="w-44 lg:hidden" />
+          <Logo className="lg:hidden" />
           <div>
             <h2 className="text-2xl font-semibold">Connexion</h2>
             <p className="mt-1 text-sm text-muted-foreground">Espace de gestion E-LIFE Côte d’Ivoire.</p>

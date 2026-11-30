@@ -20,7 +20,7 @@ const items: SaleLine[] = [
   { catalog_id: null, position: 3, label: 'Programmation et paramétrage', quantity: 3, unit_price_ht: 150000, discount_pct: 0, vat_rate: 0 }
 ]
 const terms = [{ position: 1, label: 'Acompte à la commande', pct: 50 }, { position: 2, label: 'À la livraison du matériel', pct: 30 }, { position: 3, label: 'À la mise en service', pct: 20 }]
-const logoSrc = fileURLToPath(new URL('../assets/logo-elife-horizontal.png', import.meta.url))
+const logoSrc = fileURLToPath(new URL('../assets/logo-elife-pdf.png', import.meta.url))
 const base = { id: 'd', client_id: 'c', notes: null, total_ht: 1224000, total_vat: 0, total_ttc: 1224000, created_at: '', site_id: 's', title: 'Domotique Loxone — Villa Cocody' }
 
 describe('PDF E-LIFE', () => {

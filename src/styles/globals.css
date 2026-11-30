@@ -94,3 +94,35 @@ h1, h2, .font-display { font-family: var(--font-display); letter-spacing: -0.01e
 /* Zones sûres des mobiles (PWA plein écran) */
 .safe-top { padding-top: env(safe-area-inset-top); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Logo E-LIFE : police Denam et dégradés repris de www.e-life.ci */
+@font-face {
+  font-family: 'Denam';
+  src: url('../assets/fonts/Denam.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+.elife-logo-word {
+  font-family: 'Denam', 'Space Grotesk', sans-serif;
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  margin-right: -0.06em;
+  line-height: 1;
+  background: linear-gradient(90deg, #2c93b0, #00546e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.elife-logo-word em {
+  font-style: normal;
+  -webkit-text-fill-color: #e86c35;
+}
+.elife-logo-sub {
+  font-family: 'Denam', 'Inter', sans-serif;
+  letter-spacing: 0.2em;
+  margin: 3px -0.2em 0 0;
+  color: #2c93b0;
+  transform: scale(0.75);
+  transform-origin: center top;
+}
