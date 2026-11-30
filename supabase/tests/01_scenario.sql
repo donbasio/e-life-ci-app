@@ -153,3 +153,20 @@ do $$ begin
   if not exists (select 1 from audit_log where changes ? 'photo') then raise exception 'ECHEC: changement de photo non tracé'; end if;
   raise notice 'OK  photos : Co-Gérant seul, changement tracé sans l''image';
 end $$;
+
+-- ===== Plusieurs sites par client ; document limité aux sites de son client
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+insert into clients (id, type, name) values ('c0000000-0000-0000-0000-0000000000f1', 'particulier', 'Client multi-sites');
+insert into sites (client_id, name) values ('c0000000-0000-0000-0000-0000000000f1', 'Villa Cocody'), ('c0000000-0000-0000-0000-0000000000f1', 'Villa Assinie');
+do $$ begin
+  if (select count(*) from sites where client_id = 'c0000000-0000-0000-0000-0000000000f1') <> 2 then raise exception 'ECHEC: multi-sites'; end if;
+  insert into quotes (client_id, site_id) values ('c0000000-0000-0000-0000-0000000000f1', (select id from sites where name = 'Villa Assinie'));
+  begin
+    insert into quotes (client_id, site_id) select 'c0000000-0000-0000-0000-000000000001', id from sites where name = 'Villa Cocody' and client_id = 'c0000000-0000-0000-0000-0000000000f1';
+    raise exception 'ECHEC: devis sur le site d''un autre client';
+  exception when check_violation then null;
+  end;
+  raise notice 'OK  plusieurs sites par client ; devis limité aux sites du client';
+end $$;
+reset role;

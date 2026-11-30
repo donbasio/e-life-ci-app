@@ -83,15 +83,26 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, site])
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }))
+  const fromClient = !site && !!defaultClientId
+  const again = React.useRef(false)
   async function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (site && f.client_id !== site.client_id) {
+      const to = clients?.find((c) => c.id === f.client_id)?.name ?? 'un autre client'
+      if (!confirm(`Transférer le site « ${site.name} » vers ${to} ?\nLes devis et factures déjà établis restent au nom de l’ancien client.`)) return
+    }
     try {
       const row = { client_id: f.client_id, name: f.name.trim(), address: nul(f.address), city: nul(f.city), installation_type: f.installation_type, platform: f.platform, status: f.status, commissioned_at: f.commissioned_at || null, maintenance_until: f.maintenance_until || null, notes: nul(f.notes) }
       let id = site?.id
       if (site) unwrap(await sb.from('sites').update(row).eq('id', site.id))
       else id = unwrap<{ id: string }>(await sb.from('sites').insert(row).select('id').single()).id
-      toast.success('Site enregistré')
+      toast.success(`Site « ${row.name} » enregistré`)
       await invalidate('sites', 'kpis')
+      if (again.current) {
+        again.current = false
+        setF({ ...blank, city: f.city, platform: f.platform, installation_type: f.installation_type })
+        return
+      }
       onClose(site ? undefined : id)
     } catch (err) {
       toast.error((err as Error).message)
@@ -104,7 +115,7 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
           <DialogHeader><DialogTitle>{site ? 'Modifier le site' : 'Nouveau site / installation'}</DialogTitle></DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Client *" className="sm:col-span-2">
-              <NativeSelect required value={f.client_id} onChange={(e) => set({ client_id: e.target.value })}>
+              <NativeSelect required disabled={fromClient} value={f.client_id} onChange={(e) => set({ client_id: e.target.value })}>
                 <option value="">Choisir…</option>
                 {clients?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </NativeSelect>
@@ -119,7 +130,11 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
             <Field label="Fin du contrat de maintenance"><Input type="date" value={f.maintenance_until} onChange={(e) => set({ maintenance_until: e.target.value })} /></Field>
             <Field label="Notes" className="sm:col-span-2"><Textarea rows={3} value={f.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
           </div>
-          <DialogFooter><Button type="button" variant="outline" onClick={() => onClose()}>Annuler</Button><Button type="submit">Enregistrer</Button></DialogFooter>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => onClose()}>Annuler</Button>
+            {fromClient && <Button type="submit" variant="secondary" onClick={() => { again.current = true }}>Enregistrer et ajouter un autre</Button>}
+            <Button type="submit" onClick={() => { again.current = false }}>Enregistrer</Button>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
