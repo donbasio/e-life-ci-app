@@ -266,3 +266,37 @@ export interface SearchHit {
   site_id: string | null
   client_id: string | null
 }
+
+// ---------------------------------------------------------------- Supervision temps réel
+export type LiveState = 'inconnu' | 'en_ligne' | 'hors_ligne' | 'alerte'
+export type EventSeverity = 'info' | 'avertissement' | 'critique'
+export interface SiteMonitor {
+  site_id: string
+  enabled: boolean
+  token_hint: string | null
+  heartbeat_minutes: number
+  offline_after_minutes: number
+  created_at: string
+  token_rotated_at: string | null
+}
+export interface LiveStatus {
+  site_id: string
+  state: LiveState
+  last_seen_at: string | null
+  state_since: string
+  data: Record<string, unknown>
+  open_alerts: number
+  updated_at: string
+}
+export interface SiteEvent {
+  id: number
+  site_id: string
+  occurred_at: string
+  severity: EventSeverity
+  kind: string
+  title: string
+  detail: Record<string, unknown> | null
+  source: 'site' | 'systeme'
+  acknowledged_at: string | null
+  acknowledged_by: string | null
+}

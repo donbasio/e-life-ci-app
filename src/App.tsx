@@ -1,3 +1,4 @@
+import { SupervisionPage } from './features/supervision/SupervisionPage'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { Require, RequireAuth } from '@/components/layout/guards'
 import { AppLayout } from '@/components/layout/AppLayout'
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
         { path: 'sites/:id', element: <SitePage /> },
         { path: 'catalogue', element: <CatalogPage /> },
         { element: <Require permission="vault.access" />, children: [{ path: 'coffre-fort', element: <VaultPage /> }] },
+        { element: <Require permission="supervision.access" />, children: [{ path: 'supervision', element: <SupervisionPage /> }] },
         {
           element: <Require permission="billing.access" />,
           children: [

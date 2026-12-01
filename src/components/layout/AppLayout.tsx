@@ -2,7 +2,7 @@ import * as React from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen, ChevronsUpDown, FileMinus2, FileText, KeyRound, LayoutDashboard, LogOut, MapPin, Menu, Receipt, Settings,
-  ShieldCheck, UserSquare2, Users, X, type LucideIcon
+  Radio, ShieldCheck, UserSquare2, Users, X, type LucideIcon
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
@@ -13,6 +13,8 @@ import { Logo } from '@/components/Logo'
 import { Avatar } from '@/components/Avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { GlobalSearch } from './GlobalSearch'
+import { useLiveStatuses, useSupervisionRealtime } from '@/lib/supervision'
+import { nameOf, useSites } from '@/lib/api'
 
 interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Permission }
 
@@ -21,6 +23,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
     { to: '/clients', label: 'Clients', icon: UserSquare2 },
     { to: '/sites', label: 'Sites & installations', icon: MapPin },
+    { to: '/supervision', label: 'Supervision en direct', icon: Radio, permission: 'supervision.access' },
     { to: '/coffre-fort', label: 'Coffre-fort des accès', icon: KeyRound, permission: 'vault.access' }
   ] },
   { section: 'Commercial', items: [
@@ -42,6 +45,11 @@ export function AppLayout() {
   const location = useLocation()
   const [open, setOpen] = React.useState(false)
   React.useEffect(() => setOpen(false), [location.pathname])
+  // Supervision : abonnement temps réel global + pastille (sites en alerte ou hors ligne)
+  const { data: sites } = useSites()
+  const { data: live } = useLiveStatuses()
+  useSupervisionRealtime((id) => nameOf(sites, id))
+  const issues = (live ?? []).filter((x) => x.state === 'alerte' || x.state === 'hors_ligne').length
 
   const sidebar = (
     <aside className="safe-top flex h-full w-72 flex-col bg-sidebar text-sidebar-foreground lg:w-64">
@@ -64,6 +72,7 @@ export function AppLayout() {
                       isActive ? 'bg-sidebar-accent font-medium text-white before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r before:bg-brand'
                         : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-white')}>
                       <Icon className="size-4" />{label}
+                      {to === '/supervision' && issues > 0 && <span className="ml-auto rounded-full bg-[#E86C35] px-1.5 text-[11px] font-semibold leading-5 text-white">{issues}</span>}
                     </NavLink>
                   </li>
                 ))}

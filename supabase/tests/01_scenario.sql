@@ -186,3 +186,68 @@ do $$ declare k jsonb := dashboard_kpis(); begin
   raise notice 'OK  plusieurs solutions par site (sans doublon, KPI, recherche, compatibilité)';
 end $$;
 reset role;
+
+-- ===== Supervision temps réel
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';   -- commercial
+do $$ begin
+  perform monitor_issue_token((select id from sites where name = 'Villa Bingerville'));
+  raise exception 'ECHEC: commercial a créé une clé';
+exception when raise_exception then
+  if sqlerrm like 'ECHEC%' then raise; end if;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';   -- Co-Gérant
+select monitor_issue_token((select id from sites where name = 'Villa Bingerville')) as tok \gset
+reset role;
+do $$ begin
+  if exists (select 1 from audit_log where changes::text like '%elife_%') then raise exception 'ECHEC: clé dans l''audit'; end if;
+  if (select token_hash from site_monitors limit 1) like 'elife_%' then raise exception 'ECHEC: clé en clair'; end if;
+end $$;
+-- signal de vie, puis alarme
+select monitor_ingest(:'tok', 'heartbeat', p_data => '{"temperature": 24.5}');
+select monitor_ingest(:'tok', 'event', 'critical', 'alarm', 'Alarme intrusion déclenchée');
+select monitor_ingest('mauvaise-cle', 'heartbeat') ->> 'ok' as mauvaise_cle \gset
+do $$ declare st record; begin
+  select * into st from site_live_status;
+  if st.state <> 'alerte' or st.open_alerts <> 1 or (st.data ->> 'temperature')::numeric <> 24.5 then raise exception 'ECHEC: état %', st; end if;
+  if (select count(*) from site_events where kind = 'online') <> 1 then raise exception 'ECHEC: premier signal'; end if;
+end $$;
+\if :mauvaise_cle
+  do $$ begin raise exception 'ECHEC: mauvaise clé acceptée'; end $$;
+\endif
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';   -- commercial : ne voit rien
+do $$ begin
+  if exists (select 1 from site_events) or exists (select 1 from site_live_status) then raise exception 'ECHEC: commercial voit la supervision'; end if;
+  begin perform monitor_ingest('x', 'heartbeat'); raise exception 'ECHEC: ingestion depuis l''application';
+  exception when insufficient_privilege then null; end;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';   -- intégrateur
+do $$ begin
+  if exists (select 1 from information_schema.column_privileges where table_name = 'site_monitors' and column_name = 'token_hash' and grantee = 'authenticated') then
+    raise exception 'ECHEC: empreinte lisible';
+  end if;
+  perform monitor_ack((select id from site_events where severity = 'critique'));
+  if (select state from site_live_status) <> 'en_ligne' then raise exception 'ECHEC: acquittement'; end if;
+end $$;
+reset role;
+-- silence prolongé → hors ligne, puis retour en ligne
+update site_live_status set last_seen_at = now() - interval '20 minutes';
+select private.monitor_sweep() as balayes \gset
+select monitor_ingest(:'tok', 'heartbeat');
+do $$ begin
+  if (select count(*) from site_events where kind = 'offline') <> 1 then raise exception 'ECHEC: hors ligne'; end if;
+  if (select count(*) from site_events where title = 'Retour en ligne') <> 1 then raise exception 'ECHEC: retour en ligne'; end if;
+  raise notice 'OK  supervision : clé hachée, signaux, alarme, acquittement, hors ligne / retour, droits';
+end $$;
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';   -- intégrateur : ne peut pas retirer
+delete from site_monitors;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if (select count(*) from site_monitors) <> 1 then raise exception 'ECHEC: intégrateur a retiré la supervision'; end if;
+  delete from site_monitors;
+  if exists (select 1 from site_events) or exists (select 1 from site_live_status) then raise exception 'ECHEC: retrait incomplet'; end if;
+  raise notice 'OK  retrait de la supervision (Co-Gérant) : état et historique effacés';
+end $$;
+reset role;

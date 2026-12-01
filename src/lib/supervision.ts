@@ -1,0 +1,83 @@
+import * as React from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+import { formatDistanceToNowStrict, parseISO } from 'date-fns'
+import { fr } from 'date-fns/locale'
+import { sb, unwrap } from './supabase'
+import { useAuth } from './auth'
+import type { LiveState, LiveStatus, SiteEvent, SiteMonitor } from './types'
+
+/** Adresse de réception des signaux (Edge Function « site-signal ») */
+export const SIGNAL_URL = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/site-signal`
+
+export const LIVE_META: Record<LiveState, { label: string; dot: string; text: string; ring: string }> = {
+  en_ligne: { label: 'En ligne', dot: 'bg-[#69BE28]', text: 'text-[#3d7a14]', ring: 'ring-[#69BE28]/30' },
+  alerte: { label: 'En alerte', dot: 'bg-[#E86C35]', text: 'text-[#c2531f]', ring: 'ring-[#E86C35]/30' },
+  hors_ligne: { label: 'Hors ligne', dot: 'bg-red-600', text: 'text-red-700', ring: 'ring-red-600/30' },
+  inconnu: { label: 'En attente du 1er signal', dot: 'bg-slate-400', text: 'text-slate-600', ring: 'ring-slate-400/30' }
+}
+
+export const ago = (iso: string | null | undefined) =>
+  iso ? `il y a ${formatDistanceToNowStrict(parseISO(iso), { locale: fr })}` : 'jamais'
+
+export function useLiveStatuses() {
+  const { can } = useAuth()
+  return useQuery({
+    queryKey: ['live-status'],
+    enabled: can('supervision.access'),
+    queryFn: async () => unwrap<LiveStatus[]>(await sb.from('site_live_status').select('*')),
+    refetchInterval: 60_000
+  })
+}
+
+export function useMonitors() {
+  const { can } = useAuth()
+  return useQuery({
+    queryKey: ['monitors'],
+    enabled: can('supervision.access'),
+    queryFn: async () => unwrap<SiteMonitor[]>(await sb.from('site_monitors')
+      .select('site_id, enabled, token_hint, heartbeat_minutes, offline_after_minutes, created_at, token_rotated_at'))
+  })
+}
+
+export function useSiteEvents(siteId?: string, limit = 60) {
+  const { can } = useAuth()
+  return useQuery({
+    queryKey: ['site-events', siteId ?? 'tous', limit],
+    enabled: can('supervision.access'),
+    queryFn: async () => {
+      let q = sb.from('site_events').select('*').order('occurred_at', { ascending: false }).limit(limit)
+      if (siteId) q = q.eq('site_id', siteId)
+      return unwrap<SiteEvent[]>(await q)
+    }
+  })
+}
+
+/**
+ * Abonnement temps réel (Supabase Realtime) : état des sites et événements.
+ * Monté une seule fois dans la mise en page ; les écrans se mettent à jour d'eux-mêmes
+ * et une alarme critique s'affiche en notification, où que l'on soit dans l'application.
+ */
+export function useSupervisionRealtime(siteName: (id: string) => string) {
+  const { can, session } = useAuth()
+  const qc = useQueryClient()
+  const allowed = can('supervision.access')
+  const nameRef = React.useRef(siteName)
+  nameRef.current = siteName
+  React.useEffect(() => {
+    if (!allowed || !session) return
+    const channel = sb.channel('supervision')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_live_status' }, () => {
+        void qc.invalidateQueries({ queryKey: ['live-status'] })
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'site_events' }, (payload) => {
+        void qc.invalidateQueries({ queryKey: ['site-events'] })
+        const ev = payload.new as SiteEvent | undefined
+        if (payload.eventType === 'INSERT' && ev?.severity === 'critique') {
+          toast.error(`${nameRef.current(ev.site_id)} : ${ev.title}`, { description: 'Supervision E-LIFE', duration: 15_000 })
+        }
+      })
+      .subscribe()
+    return () => { void sb.removeChannel(channel) }
+  }, [allowed, session, qc])
+}
