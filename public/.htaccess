@@ -8,10 +8,13 @@ Options -Indexes
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
-  # 2. Redirection SPA : toute URL inconnue est servie par index.html
+  # 2. Redirection SPA : toute URL inconnue (/connexion, /clients…) est servie par index.html
+  #    Chemin absolu + RewriteBase : évite la boucle (erreur 500) sur l'hébergement mutualisé LWS
+  RewriteBase /
+  RewriteRule ^index\.html$ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^ index.html [L]
+  RewriteRule . /index.html [L]
 </IfModule>
 
 <IfModule mod_headers.c>

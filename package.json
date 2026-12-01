@@ -1,7 +1,7 @@
 {
   "name": "e-life-ci-app",
   "private": true,
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "E-LIFE Côte d'Ivoire — gestion des clients, sites domotiques, coffre-fort des accès et facturation",
   "type": "module",
   "scripts": {
