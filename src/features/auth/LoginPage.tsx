@@ -81,7 +81,7 @@ export function LoginPage() {
         </div>
       </main>
 
-      <footer className="pointer-events-none pb-6 text-center text-xs tracking-wide text-[#55717a]">© {new Date().getFullYear()} E-LIFE Côte d’Ivoire · Marcory, Abidjan/footer>
+      <footer className="pointer-events-none pb-6 text-center text-xs tracking-wide text-[#55717a]">© {new Date().getFullYear()} E-LIFE Côte d’Ivoire · Marcory, Abidjan</footer>
     </div>
   )
 }
