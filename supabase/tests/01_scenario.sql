@@ -299,3 +299,35 @@ do $$ declare r record; begin
   raise notice 'OK  chantiers & interventions : création par toute l''équipe, matériel, notes, statuts, numéro INT';
 end $$;
 reset role;
+
+-- ===== Redémarrage à distance de Home Assistant (jeton chiffré, jamais lisible par l'application)
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select monitor_issue_token((select id from sites where name = 'Villa Bingerville'), 'home_assistant') is not null as ok_cle \gset
+select id as mon from site_monitors where system = 'home_assistant' \gset
+select monitor_set_remote(:'mon', 'https://abcd1234.ui.nabu.casa/', 'eyJhbGciOiJIUzI1NiJ9.jeton-de-test-tres-long');
+do $$ begin
+  begin perform monitor_set_remote((select id from site_monitors limit 1), 'https://192.168.1.10:8123', 'eyJhbGciOiJIUzI1NiJ9.jeton-de-test-tres-long');
+    raise exception 'ECHEC: adresse locale acceptée';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+  begin perform token_cipher from monitor_remote_access; raise exception 'ECHEC: jeton chiffré lisible';
+  exception when insufficient_privilege then null; end;
+  if (select base_url from monitor_remote_access) <> 'https://abcd1234.ui.nabu.casa' then raise exception 'ECHEC: adresse'; end if;
+  begin perform monitor_command_prepare((select id from site_monitors limit 1), 'e0000000-0000-0000-0000-00000000000a', 'restart');
+    raise exception 'ECHEC: préparation depuis l''application';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ declare r jsonb; begin
+  begin perform monitor_command_prepare((select id from site_monitors where system = 'home_assistant'), 'e0000000-0000-0000-0000-00000000000c', 'restart');
+    raise exception 'ECHEC: commercial a redémarré';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+  begin perform monitor_command_prepare((select id from site_monitors where system = 'home_assistant'), 'e0000000-0000-0000-0000-00000000000b', 'shell');
+    raise exception 'ECHEC: commande arbitraire';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+  r := monitor_command_prepare((select id from site_monitors where system = 'home_assistant'), 'e0000000-0000-0000-0000-00000000000b', 'restart');
+  if r ->> 'token' <> 'eyJhbGciOiJIUzI1NiJ9.jeton-de-test-tres-long' or r ->> 'url' <> 'https://abcd1234.ui.nabu.casa' then raise exception 'ECHEC: déchiffrement'; end if;
+  if not exists (select 1 from site_events where kind = 'restart' and title like '%Intégrateur%') then raise exception 'ECHEC: trace'; end if;
+  if exists (select 1 from audit_log where changes::text like '%jeton-de-test%') then raise exception 'ECHEC: jeton dans l''audit'; end if;
+  raise notice 'OK  redémarrage HA : jeton chiffré et illisible, adresse locale refusée, intégrateur seul, commande unique, trace';
+end $$;

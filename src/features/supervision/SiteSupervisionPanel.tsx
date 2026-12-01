@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { InfoRow } from '@/components/ui-kit'
 import { EventList, LiveDot, useTick } from './SupervisionPage'
 import { setupTexts } from './instructions'
+import { HomeAssistantRemote } from './RemoteAccess'
 
 async function copy(text: string) {
   try {
@@ -212,6 +213,7 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
                   <Button variant="outline" size="sm" disabled={pending} onClick={() => void issue(mon.system, true, name)}><RefreshCw /> Nouvelle clé</Button>
                   {can('delete') && <Button variant="outline" size="sm" className="text-destructive" onClick={() => void remove(mon.id, name)}><Trash2 /> Retirer</Button>}
                 </div>
+                {mon.system === 'home_assistant' && <HomeAssistantRemote monitorId={mon.id} name={name} online={state === 'en_ligne'} />}
               </CardContent>
             </Card>
           )
