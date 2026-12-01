@@ -5,7 +5,7 @@ import { formatDateTime } from '@/lib/format'
 import { rpc, sb, unwrap } from '@/lib/supabase'
 import { useInvalidate } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { ago, LIVE_META, SYSTEM_LABELS, systemName, useLiveStatuses, useMonitors, useSiteEvents } from '@/lib/supervision'
+import { ago, LIVE_META, sinceValue, STATE_SINCE_LABEL, SYSTEM_LABELS, systemName, useLiveStatuses, useMonitors, useSiteEvents } from '@/lib/supervision'
 import type { MonitorSystem } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { EmptyState } from '@/components/PageHeader'
@@ -202,7 +202,7 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
               <CardContent className="space-y-3">
                 <div className="space-y-1">
                   <InfoRow label="Dernier signal"><span title={st?.last_seen_at ? formatDateTime(st.last_seen_at) : undefined}>{ago(st?.last_seen_at)}</span></InfoRow>
-                  <InfoRow label="Dans cet état depuis">{st ? formatDateTime(st.state_since) : '—'}</InfoRow>
+                  <InfoRow label={STATE_SINCE_LABEL[state]}><span title={st ? formatDateTime(st.state_since) : undefined}>{st ? sinceValue(st.state_since) : '—'}</span></InfoRow>
                   <InfoRow label="Clé">…{mon.token_hint} <span className="text-xs text-muted-foreground">(générée le {formatDateTime(mon.token_rotated_at ?? mon.created_at)})</span></InfoRow>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">

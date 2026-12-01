@@ -94,3 +94,29 @@ export function worstState(states: LiveState[]): LiveState {
   if (states.includes('inconnu')) return 'inconnu'
   return states.length ? 'en_ligne' : 'inconnu'
 }
+
+/** Durée écoulée lisible : « 25 min », « 3 h 16 », « 2 j 4 h » */
+export function elapsed(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const min = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000))
+  if (min < 1) return 'moins d’1 min'
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  if (h < 24) return `${h} h ${String(min % 60).padStart(2, '0')}`
+  const d = Math.floor(h / 24)
+  return `${d} j ${h % 24} h`
+}
+
+export const STATE_SINCE_LABEL: Record<LiveState, string> = {
+  en_ligne: 'En ligne depuis', hors_ligne: 'Hors ligne depuis', alerte: 'En alerte depuis', inconnu: 'En attente depuis'
+}
+
+/** « 18:02 (3 h 16) » aujourd'hui, sinon « 30/11 à 18:02 (1 j 3 h) » */
+export function sinceValue(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  const today = new Date().toDateString() === d.toDateString()
+  const hhmm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  const when = today ? hhmm : `${d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })} à ${hhmm}`
+  return `${when} (${elapsed(iso)})`
+}
