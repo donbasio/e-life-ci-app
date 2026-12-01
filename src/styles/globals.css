@@ -127,3 +127,45 @@ h1, h2, .font-display { font-family: var(--font-display); letter-spacing: -0.01e
   text-transform: uppercase;
   color: #8fa8b0;
 }
+
+/* ---------------------------------------------------------------- Écran de connexion (fond e-life.ci) */
+.elife-scene {
+  background-color: #061318;
+  background-image:
+    radial-gradient(900px 520px at 78% -8%, rgba(232, 108, 53, 0.22), transparent 62%),
+    radial-gradient(820px 620px at 8% 108%, rgba(0, 84, 110, 0.55), transparent 65%),
+    radial-gradient(600px 400px at 50% 45%, rgba(44, 147, 176, 0.08), transparent 70%);
+}
+.elife-scene-grid {
+  background-image:
+    linear-gradient(rgba(143, 168, 176, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(143, 168, 176, 0.06) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse at center, #000 35%, transparent 78%);
+}
+.elife-watermark {
+  font-family: 'Denam', var(--font-sans);
+  font-size: clamp(9rem, 24vw, 22rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(143, 168, 176, 0.07);
+  white-space: nowrap;
+  user-select: none;
+}
+.elife-glass {
+  background: linear-gradient(160deg, rgba(14, 38, 46, 0.78), rgba(6, 19, 24, 0.82));
+  border: 1px solid rgba(143, 168, 176, 0.16);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(14px);
+}
+.elife-glass input {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(143, 168, 176, 0.22);
+  color: #fff;
+}
+.elife-glass input:focus-visible { border-color: #e86c35; }
+.elife-glass label { color: #cfdde1; }
+@keyframes elife-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.elife-rise { animation: elife-rise 0.7s cubic-bezier(.2,.7,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .elife-rise { animation: none; } }
