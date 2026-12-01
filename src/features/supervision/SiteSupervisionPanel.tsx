@@ -1,18 +1,18 @@
 import * as React from 'react'
 import { toast } from 'sonner'
-import { Check, Copy, ExternalLink, KeyRound, Loader2, Power, Radio, RefreshCw, Trash2 } from 'lucide-react'
+import { Check, Copy, ExternalLink, KeyRound, Plus, Power, Radio, RefreshCw, Trash2 } from 'lucide-react'
 import { formatDateTime } from '@/lib/format'
 import { rpc, sb, unwrap } from '@/lib/supabase'
 import { useInvalidate } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { ago, LIVE_META, useLiveStatuses, useMonitors, useSiteEvents } from '@/lib/supervision'
+import { ago, LIVE_META, SYSTEM_LABELS, systemName, useLiveStatuses, useMonitors, useSiteEvents } from '@/lib/supervision'
+import type { MonitorSystem } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { EmptyState } from '@/components/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { NativeSelect } from '@/components/ui/native-select'
-import { Field } from '@/components/ui/field'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { InfoRow } from '@/components/ui-kit'
@@ -50,10 +50,10 @@ function CodeBlock({ title, text }: { title?: string; text: string }) {
 }
 
 /** Instructions d'installation (avec la clé si elle vient d'être générée, sinon « VOTRE_CLÉ ») */
-function SetupGuide({ token }: { token: string | null }) {
+function SetupGuide({ token, system }: { token: string | null; system: MonitorSystem }) {
   const t = setupTexts(token ?? 'VOTRE_CLÉ')
   return (
-    <Tabs defaultValue="ha">
+    <Tabs key={system} defaultValue={system === 'home_assistant' ? 'ha' : system === 'loxone' ? 'loxone' : 'test'}>
       <TabsList>
         <TabsTrigger value="ha">Home Assistant</TabsTrigger>
         <TabsTrigger value="loxone">Loxone</TabsTrigger>
@@ -79,13 +79,15 @@ function SetupGuide({ token }: { token: string | null }) {
         <p className="text-xs text-muted-foreground">Confidentialité : le Miniserver envoie uniquement « je suis en ligne ». Aucune donnée de la maison n’est transmise à E-LIFE.</p>
       </TabsContent>
       <TabsContent value="test" className="space-y-3 text-sm">
-        <p className="text-muted-foreground">Ouvrez ce lien dans un navigateur : la réponse <code>{'{"ok":true}'}</code> s’affiche et le site passe « En ligne » ici, instantanément.</p>
+        <p className="text-muted-foreground">Ouvrez ce lien dans un navigateur : la réponse <code>{'{"ok":true}'}</code> s’affiche et le système passe « En ligne » ici, instantanément. Pour un autre équipement (routeur, NVR, passerelle…), programmez-le pour appeler ce lien toutes les 5 minutes.</p>
         <CodeBlock title="Lien de test (signal de vie)" text={t.testUrl} />
         {token && <Button variant="outline" size="sm" asChild><a href={t.testUrl} target="_blank" rel="noreferrer"><ExternalLink /> Envoyer un signal de test</a></Button>}
       </TabsContent>
     </Tabs>
   )
 }
+
+const SYSTEMS: MonitorSystem[] = ['home_assistant', 'loxone', 'tuya', 'autre']
 
 export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; siteName: string }) {
   useTick()
@@ -94,36 +96,39 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
   const { data: monitors } = useMonitors()
   const { data: statuses } = useLiveStatuses()
   const { data: events } = useSiteEvents(siteId, 50)
-  const mon = monitors?.find((m) => m.site_id === siteId)
-  const st = statuses?.find((s) => s.site_id === siteId)
-  const [token, setToken] = React.useState<string | null>(null)
+  const mons = (monitors ?? []).filter((m) => m.site_id === siteId)
+  const [issued, setIssued] = React.useState<{ token: string; system: MonitorSystem; name: string } | null>(null)
+  const [adding, setAdding] = React.useState(false)
   const [pending, setPending] = React.useState(false)
+  const free = SYSTEMS.filter((x) => !mons.some((m) => m.system === x))
 
-  async function issue(renew: boolean) {
-    if (renew && !confirm('Générer une nouvelle clé ? L’ancienne cessera immédiatement de fonctionner : il faudra la remplacer dans Loxone / Home Assistant.')) return
+  async function issue(system: MonitorSystem, renew: boolean, name: string) {
+    if (renew && !confirm(`Générer une nouvelle clé pour « ${name} » ? L’ancienne cessera immédiatement de fonctionner : il faudra la remplacer sur l’installation.`)) return
     setPending(true)
     try {
-      setToken(await rpc<string>('monitor_issue_token', { p_site: siteId }))
-      await invalidate('monitors', 'live-status')
+      const token = await rpc<string>('monitor_issue_token', { p_site: siteId, p_system: system })
+      setIssued({ token, system, name })
+      setAdding(false)
+      await invalidate('monitors', 'live-status', 'site-events')
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
       setPending(false)
     }
   }
-  async function update(patch: Partial<{ enabled: boolean; offline_after_minutes: number }>) {
+  async function update(id: string, patch: Partial<{ enabled: boolean; offline_after_minutes: number }>) {
     try {
-      unwrap(await sb.from('site_monitors').update(patch).eq('site_id', siteId))
+      unwrap(await sb.from('site_monitors').update(patch).eq('id', id))
       await invalidate('monitors')
       toast.success('Réglage enregistré')
     } catch (e) {
       toast.error((e as Error).message)
     }
   }
-  async function remove() {
-    if (!confirm(`Retirer la supervision de « ${siteName} » ? La clé sera supprimée et l’historique des événements effacé.`)) return
+  async function remove(id: string, name: string) {
+    if (!confirm(`Retirer la supervision de « ${name} » sur ce site ? Sa clé et son historique seront supprimés.`)) return
     try {
-      unwrap(await sb.from('site_monitors').delete().eq('site_id', siteId))
+      unwrap(await sb.from('site_monitors').delete().eq('id', id))
       await invalidate('monitors', 'live-status', 'site-events')
       toast.success('Supervision retirée')
     } catch (e) {
@@ -131,81 +136,99 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
     }
   }
 
-  const tokenDialog = (
-    <Dialog open={!!token} onOpenChange={(o) => !o && setToken(null)}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><KeyRound className="size-5 text-brand" /> Clé de supervision — {siteName}</DialogTitle>
-          <DialogDescription>Copiez-la maintenant : pour votre sécurité, elle ne sera plus jamais affichée (seule son empreinte est conservée). Rangez-la dans le coffre-fort du site.</DialogDescription>
-        </DialogHeader>
-        {token && <CodeBlock title="Clé du site" text={token} />}
-        <SetupGuide token={token} />
-        <DialogFooter><Button onClick={() => setToken(null)}>J’ai copié la clé</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
+  const dialogs = (
+    <>
+      <Dialog open={!!issued} onOpenChange={(o) => !o && setIssued(null)}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><KeyRound className="size-5 text-brand" /> Clé « {issued?.name} » — {siteName}</DialogTitle>
+            <DialogDescription>Copiez-la maintenant : pour votre sécurité, elle ne sera plus jamais affichée (seule son empreinte est conservée). Rangez-la dans le coffre-fort du site. Chaque système a sa propre clé.</DialogDescription>
+          </DialogHeader>
+          {issued && <CodeBlock title={`Clé — ${issued.name}`} text={issued.token} />}
+          {issued && <SetupGuide token={issued.token} system={issued.system} />}
+          <DialogFooter><Button onClick={() => setIssued(null)}>J’ai copié la clé</Button></DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Superviser un système</DialogTitle>
+            <DialogDescription>Choisissez l’équipement de ce site à surveiller. Chacun aura son propre voyant en ligne / hors ligne.</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-2">
+            {free.map((x) => (
+              <Button key={x} variant="outline" className="h-auto justify-start py-3" disabled={pending} onClick={() => void issue(x, false, SYSTEM_LABELS[x])}>
+                <Radio className="text-brand" /> {SYSTEM_LABELS[x]}
+              </Button>
+            ))}
+            {!free.length && <p className="text-sm text-muted-foreground">Tous les types de systèmes sont déjà supervisés sur ce site.</p>}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 
-  if (!mon) {
+  if (!mons.length) {
     return (
       <>
         <Card>
           <CardContent className="p-6">
             <EmptyState icon={Radio} title="Supervision non activée">
-              Activez la supervision pour savoir en temps réel si l’installation (Loxone ou Home Assistant) est en ligne ou hors ligne. Aucune donnée de la maison du client n’est collectée.
-              <div className="mt-4"><Button variant="brand" disabled={pending} onClick={() => void issue(false)}>{pending ? <Loader2 className="animate-spin" /> : <Radio />} Activer la supervision</Button></div>
+              Supervisez séparément chaque système du site (Home Assistant, Miniserver Loxone…) pour savoir en temps réel s’il est en ligne ou hors ligne. Aucune donnée de la maison du client n’est collectée.
+              <div className="mt-4"><Button variant="brand" onClick={() => setAdding(true)}><Plus /> Superviser un système</Button></div>
             </EmptyState>
           </CardContent>
         </Card>
-        {tokenDialog}
+        {dialogs}
       </>
     )
   }
 
-  const state = st?.state ?? 'inconnu'
-  const m = LIVE_META[state]
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-      <div className="space-y-6">
-        <Card className={cn((state === 'alerte' || state === 'hors_ligne') && 'ring-2', m.ring)}>
-          <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2 text-base"><LiveDot state={state} /> <span className={m.text}>{m.label}</span></CardTitle>
-            {!mon.enabled && <Badge variant="secondary">Supervision désactivée</Badge>}
-          </CardHeader>
-          <CardContent className="space-y-1">
-            <InfoRow label="Dernier signal"><span title={st?.last_seen_at ? formatDateTime(st.last_seen_at) : undefined}>{ago(st?.last_seen_at)}</span></InfoRow>
-            <InfoRow label="Dans cet état depuis">{st ? formatDateTime(st.state_since) : '—'}</InfoRow>
-            <InfoRow label="Clé">…{mon.token_hint} <span className="text-xs text-muted-foreground">(générée le {formatDateTime(mon.token_rotated_at ?? mon.created_at)})</span></InfoRow>
-          </CardContent>
-        </Card>
+      <div className="space-y-4">
+        {mons.map((mon) => {
+          const st = statuses?.find((x) => x.monitor_id === mon.id)
+          const state = mon.enabled ? st?.state ?? 'inconnu' : 'inconnu'
+          const m = LIVE_META[state]
+          const name = systemName(mon)
+          return (
+            <Card key={mon.id} className={cn(state === 'hors_ligne' && 'ring-2', m.ring)}>
+              <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
+                <CardTitle className="flex items-center gap-2 text-base"><LiveDot state={state} /> {name}</CardTitle>
+                {mon.enabled ? <span className={cn('text-sm font-medium', m.text)}>{m.label}</span> : <Badge variant="secondary">Supervision désactivée</Badge>}
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="space-y-1">
+                  <InfoRow label="Dernier signal"><span title={st?.last_seen_at ? formatDateTime(st.last_seen_at) : undefined}>{ago(st?.last_seen_at)}</span></InfoRow>
+                  <InfoRow label="Dans cet état depuis">{st ? formatDateTime(st.state_since) : '—'}</InfoRow>
+                  <InfoRow label="Clé">…{mon.token_hint} <span className="text-xs text-muted-foreground">(générée le {formatDateTime(mon.token_rotated_at ?? mon.created_at)})</span></InfoRow>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <NativeSelect className="w-auto" aria-label="Délai avant hors ligne" value={String(mon.offline_after_minutes)} onChange={(e) => void update(mon.id, { offline_after_minutes: Number(e.target.value) })}>
+                    {[10, 15, 30, 60, 180].map((n) => <option key={n} value={n}>Hors ligne après {n < 60 ? `${n} min` : `${n / 60} h`}</option>)}
+                  </NativeSelect>
+                  <Button variant="outline" size="sm" onClick={() => void update(mon.id, { enabled: !mon.enabled })}><Power /> {mon.enabled ? 'Désactiver' : 'Réactiver'}</Button>
+                  <Button variant="outline" size="sm" disabled={pending} onClick={() => void issue(mon.system, true, name)}><RefreshCw /> Nouvelle clé</Button>
+                  {can('delete') && <Button variant="outline" size="sm" className="text-destructive" onClick={() => void remove(mon.id, name)}><Trash2 /> Retirer</Button>}
+                </div>
+              </CardContent>
+            </Card>
+          )
+        })}
+        {!!free.length && <Button variant="outline" onClick={() => setAdding(true)}><Plus /> Superviser un autre système (Loxone, Home Assistant…)</Button>}
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Installation sur le site</CardTitle></CardHeader>
-          <CardContent><SetupGuide token={null} /></CardContent>
+          <CardHeader><CardTitle className="text-base">Instructions d’installation</CardTitle></CardHeader>
+          <CardContent><SetupGuide token={null} system={mons[0].system} /></CardContent>
         </Card>
       </div>
 
-      <div className="space-y-6">
-        <Card>
-          <CardHeader><CardTitle className="text-base">Réglages</CardTitle></CardHeader>
-          <CardContent className="space-y-4">
-            <Field label="Passer « hors ligne » après">
-              <NativeSelect value={String(mon.offline_after_minutes)} onChange={(e) => void update({ offline_after_minutes: Number(e.target.value) })}>
-                {[10, 15, 30, 60, 180].map((n) => <option key={n} value={n}>{n < 60 ? `${n} minutes sans signal` : `${n / 60} h sans signal`}</option>)}
-              </NativeSelect>
-            </Field>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={() => void update({ enabled: !mon.enabled })}><Power /> {mon.enabled ? 'Désactiver' : 'Réactiver'}</Button>
-              <Button variant="outline" size="sm" disabled={pending} onClick={() => void issue(true)}><RefreshCw /> Nouvelle clé</Button>
-              {can('delete') && <Button variant="outline" size="sm" className="text-destructive" onClick={() => void remove()}><Trash2 /> Retirer</Button>}
-            </div>
-          </CardContent>
-        </Card>
-        <Card className="overflow-hidden">
-          <CardHeader className="border-b"><CardTitle className="text-base">Historique</CardTitle></CardHeader>
-          <div className="max-h-[60vh] overflow-y-auto"><EventList events={events} showSite={false} /></div>
-        </Card>
-      </div>
-      {tokenDialog}
+      <Card className="h-fit overflow-hidden">
+        <CardHeader className="border-b"><CardTitle className="text-base">Historique</CardTitle></CardHeader>
+        <div className="max-h-[60vh] overflow-y-auto"><EventList events={events} showSite={false} /></div>
+      </Card>
+      {dialogs}
     </div>
   )
 }

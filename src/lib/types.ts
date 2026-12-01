@@ -270,8 +270,12 @@ export interface SearchHit {
 // ---------------------------------------------------------------- Supervision temps réel
 export type LiveState = 'inconnu' | 'en_ligne' | 'hors_ligne' | 'alerte'
 export type EventSeverity = 'info' | 'avertissement' | 'critique'
+export type MonitorSystem = 'home_assistant' | 'loxone' | 'tuya' | 'autre'
 export interface SiteMonitor {
+  id: string
   site_id: string
+  system: MonitorSystem
+  label: string | null
   enabled: boolean
   token_hint: string | null
   heartbeat_minutes: number
@@ -280,6 +284,7 @@ export interface SiteMonitor {
   token_rotated_at: string | null
 }
 export interface LiveStatus {
+  monitor_id: string
   site_id: string
   state: LiveState
   last_seen_at: string | null
@@ -291,6 +296,7 @@ export interface LiveStatus {
 export interface SiteEvent {
   id: number
   site_id: string
+  monitor_id: string | null
   occurred_at: string
   severity: EventSeverity
   kind: string

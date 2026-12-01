@@ -5,14 +5,14 @@ import { Activity, AlertTriangle, BellRing, CheckCheck, CircleDot, Hourglass, Ra
 import { formatDateTime } from '@/lib/format'
 import { rpc } from '@/lib/supabase'
 import { nameOf, useClients, useInvalidate, useSites } from '@/lib/api'
-import { ago, LIVE_META, useLiveStatuses, useMonitors, useSiteEvents } from '@/lib/supervision'
+import { ago, LIVE_META, systemName, useLiveStatuses, useMonitors, useSiteEvents, worstState } from '@/lib/supervision'
 import type { LiveState, SiteEvent } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { EmptyState, PageHeader } from '@/components/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { FilterBar, SolutionsDots, StatCard } from '@/components/ui-kit'
+import { FilterBar, StatCard } from '@/components/ui-kit'
 
 /** Re-rendu périodique pour que « il y a 2 min » reste juste */
 export function useTick(ms = 30_000) {
@@ -83,13 +83,19 @@ export function SupervisionPage() {
   const [filter, setFilter] = React.useState<Filter>('tous')
   const siteName = (id: string) => nameOf(sites, id)
 
-  const monitored = (statuses ?? [])
-    .map((st) => ({ st, site: sites?.find((s) => s.id === st.site_id), mon: monitors?.find((m) => m.site_id === st.site_id) }))
-    .filter((x) => x.site)
-    .sort((a, b) => order(a.st.state) - order(b.st.state) || a.site!.name.localeCompare(b.site!.name))
-  const count = (s: LiveState) => monitored.filter((x) => x.st.state === s && x.mon?.enabled !== false).length
-  const list = monitored.filter((x) => filter === 'tous' || x.st.state === filter)
-  const notMonitored = (sites?.length ?? 0) - monitored.length
+  // Un système supervisé = une ligne de statut ; les cartes regroupent les systèmes d'un même site
+  const systems = (statuses ?? [])
+    .map((st) => ({ st, mon: monitors?.find((m) => m.id === st.monitor_id) }))
+    .filter((x): x is { st: typeof x.st; mon: NonNullable<typeof x.mon> } => !!x.mon)
+  const active = systems.filter((x) => x.mon.enabled)
+  const count = (s: LiveState) => active.filter((x) => x.st.state === s).length
+  const bySite = (sites ?? []).map((site) => {
+    const sys = systems.filter((x) => x.st.site_id === site.id)
+    return { site, sys, state: worstState(sys.filter((x) => x.mon.enabled).map((x) => x.st.state)) }
+  }).filter((x) => x.sys.length)
+    .sort((a, b) => order(a.state) - order(b.state) || a.site.name.localeCompare(b.site.name))
+  const list = bySite.filter((x) => filter === 'tous' || x.sys.some((y) => y.st.state === filter))
+  const notMonitored = (sites?.length ?? 0) - bySite.length
 
   return (
     <>
@@ -99,38 +105,46 @@ export function SupervisionPage() {
         actions={<span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground"><Radio className="size-3.5 animate-pulse text-[#69BE28]" /> Temps réel</span>}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="En ligne" value={count('en_ligne')} icon={Activity} tone="success" />
-        <StatCard label="En attente du 1er signal" value={count('inconnu')} icon={Hourglass} tone="brand" hint="Installation à raccorder" />
-        <StatCard label="Hors ligne" value={count('hors_ligne')} icon={WifiOff} tone="warning" hint="Aucun signal récent" />
+        <StatCard label="Systèmes en ligne" value={count('en_ligne')} icon={Activity} tone="success" hint="Home Assistant, Miniservers Loxone…" />
+        <StatCard label="Systèmes hors ligne" value={count('hors_ligne')} icon={WifiOff} tone="warning" hint="Aucun signal récent" />
+        <StatCard label="En attente du 1er signal" value={count('inconnu')} icon={Hourglass} tone="brand" hint="Système à raccorder" />
         <StatCard label="Sites non supervisés" value={Math.max(0, notMonitored)} icon={CircleDot} tone="teal" hint="À activer depuis la fiche du site" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
         <div className="space-y-4">
           <FilterBar<Filter> value={filter} onChange={setFilter} options={[['tous', 'Tous'], ['hors_ligne', 'Hors ligne'], ['en_ligne', 'En ligne'], ['inconnu', 'En attente']]} />
-          {!monitored.length ? (
+          {!bySite.length ? (
             <Card><CardContent className="p-6">
               <EmptyState icon={Radio} title="Aucun site supervisé">Ouvrez la fiche d’un site, onglet « Supervision », puis « Activer la supervision » pour obtenir sa clé et les instructions Loxone / Home Assistant.</EmptyState>
             </CardContent></Card>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
-              {list.map(({ st, site, mon }) => {
-                const m = LIVE_META[st.state]
+              {list.map(({ site, sys, state }) => {
+                const m = LIVE_META[state]
                 return (
-                  <Link key={st.site_id} to={`/sites/${st.site_id}?onglet=supervision`}
-                    className={cn('group rounded-xl border bg-card p-4 shadow-xs transition hover:border-primary/40 hover:shadow-sm', (st.state === 'alerte' || st.state === 'hors_ligne') && 'ring-2', m.ring)}>
+                  <Link key={site.id} to={`/sites/${site.id}?onglet=supervision`}
+                    className={cn('group rounded-xl border bg-card p-4 shadow-xs transition hover:border-primary/40 hover:shadow-sm', state === 'hors_ligne' && 'ring-2', m.ring)}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <div className="truncate font-semibold group-hover:text-primary">{site!.name}</div>
-                        <div className="truncate text-xs text-muted-foreground">{nameOf(clients, site!.client_id)}</div>
+                        <div className="truncate font-semibold group-hover:text-primary">{site.name}</div>
+                        <div className="truncate text-xs text-muted-foreground">{nameOf(clients, site.client_id)}</div>
                       </div>
-                      <span className={cn('inline-flex shrink-0 items-center gap-1.5 text-xs font-medium', m.text)}><LiveDot state={st.state} /> {m.label}</span>
                     </div>
-                    <SolutionsDots site={site!} className="mt-3 text-xs" />
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span>Dernier signal : <span className="font-medium text-foreground">{ago(st.last_seen_at)}</span></span>
-                      {mon && !mon.enabled && <Badge variant="secondary">Désactivée</Badge>}
-                    </div>
+                    <ul className="mt-3 divide-y rounded-lg border">
+                      {sys.map(({ st, mon }) => {
+                        const sm = LIVE_META[st.state]
+                        return (
+                          <li key={mon.id} className="flex items-center gap-2 px-3 py-2 text-sm">
+                            <LiveDot state={mon.enabled ? st.state : 'inconnu'} />
+                            <span className="min-w-0 flex-1 font-medium">{systemName(mon)}</span>
+                            {mon.enabled
+                              ? <span className={cn('shrink-0 text-xs', sm.text)}>{sm.label}{st.last_seen_at && <span className="text-muted-foreground"> · {ago(st.last_seen_at)}</span>}</span>
+                              : <Badge variant="secondary">Désactivée</Badge>}
+                          </li>
+                        )
+                      })}
+                    </ul>
                   </Link>
                 )
               })}

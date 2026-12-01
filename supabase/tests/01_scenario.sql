@@ -230,16 +230,30 @@ do $$ begin
   end if;
 end $$;
 reset role;
+-- second système sur le même site (Loxone) : état indépendant
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select monitor_issue_token((select id from sites where name = 'Villa Bingerville'), 'loxone') as tok_lox \gset
+reset role;
+do $$ begin
+  if (select count(*) from site_monitors) <> 2 then raise exception 'ECHEC: 2 systèmes attendus'; end if;
+  if (select state from site_live_status l join site_monitors m on m.id = l.monitor_id where m.system = 'loxone') <> 'inconnu'
+     or (select state from site_live_status l join site_monitors m on m.id = l.monitor_id where m.system = 'home_assistant') <> 'en_ligne' then
+    raise exception 'ECHEC: états non séparés';
+  end if;
+end $$;
+select monitor_ingest(:'tok_lox', 'heartbeat');
+delete from site_monitors where system = 'loxone';
 -- silence prolongé → hors ligne, puis retour en ligne
 update site_live_status set last_seen_at = now() - interval '20 minutes';
 select private.monitor_sweep() as balayes \gset
 select monitor_ingest(:'tok', 'heartbeat');
 do $$ begin
   if (select count(*) from site_events where kind = 'offline') <> 1 then raise exception 'ECHEC: hors ligne'; end if;
-  if (select count(*) from site_events where title = 'Retour en ligne') <> 1 then raise exception 'ECHEC: retour en ligne'; end if;
+  if (select count(*) from site_events where title = 'Home Assistant : retour en ligne') <> 1 then raise exception 'ECHEC: retour en ligne'; end if;
   if exists (select 1 from site_events where kind = 'offline' and acknowledged_at is null) then raise exception 'ECHEC: incident hors ligne non clos'; end if;
   if (select state from site_live_status) <> 'en_ligne' then raise exception 'ECHEC: état après retour'; end if;
-  raise notice 'OK  supervision : clé hachée, en ligne / hors ligne uniquement (aucune donnée client), retour, droits';
+  raise notice 'OK  supervision par système (Home Assistant / Loxone séparés) : clé hachée, en ligne / hors ligne uniquement, retour, droits';
 end $$;
 set role authenticated;
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';   -- intégrateur : ne peut pas retirer

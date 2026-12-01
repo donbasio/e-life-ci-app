@@ -5,7 +5,7 @@ import { formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
 import { sb, unwrap } from './supabase'
 import { useAuth } from './auth'
-import type { LiveState, LiveStatus, SiteEvent, SiteMonitor } from './types'
+import type { LiveState, LiveStatus, MonitorSystem, SiteEvent, SiteMonitor } from './types'
 
 /** Adresse de réception des signaux (Edge Function « site-signal ») */
 export const SIGNAL_URL = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/site-signal`
@@ -36,7 +36,7 @@ export function useMonitors() {
     queryKey: ['monitors'],
     enabled: can('supervision.access'),
     queryFn: async () => unwrap<SiteMonitor[]>(await sb.from('site_monitors')
-      .select('site_id, enabled, token_hint, heartbeat_minutes, offline_after_minutes, created_at, token_rotated_at'))
+      .select('id, site_id, system, label, enabled, token_hint, heartbeat_minutes, offline_after_minutes, created_at, token_rotated_at').order('system'))
   })
 }
 
@@ -80,4 +80,17 @@ export function useSupervisionRealtime(siteName: (id: string) => string) {
       .subscribe()
     return () => { void sb.removeChannel(channel) }
   }, [allowed, session, qc])
+}
+
+export const SYSTEM_LABELS: Record<MonitorSystem, string> = {
+  home_assistant: 'Home Assistant', loxone: 'Miniserver Loxone', tuya: 'Passerelle Tuya', autre: 'Autre système'
+}
+export const systemName = (m: Pick<SiteMonitor, 'system' | 'label'>) => m.label?.trim() || SYSTEM_LABELS[m.system]
+
+/** État global d'un site = le plus défavorable de ses systèmes */
+export function worstState(states: LiveState[]): LiveState {
+  if (states.includes('hors_ligne')) return 'hors_ligne'
+  if (states.includes('alerte')) return 'alerte'
+  if (states.includes('inconnu')) return 'inconnu'
+  return states.length ? 'en_ligne' : 'inconnu'
 }
