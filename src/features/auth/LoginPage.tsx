@@ -46,7 +46,7 @@ export function LoginPage() {
 
       <header className="flex items-center justify-between px-6 py-6 sm:px-10">
         <Logo variant="dark" size="lg" />
-        <span className="hidden rounded-full border border-white/15 bg-white/[0.03] px-4 py-1.5 text-xs tracking-wide text-[#8fa8b0] sm:inline-flex">Treichville · Abidjan, Côte d’Ivoire</span>
+        <span className="hidden rounded-full border border-white/15 bg-white/[0.03] px-4 py-1.5 text-xs tracking-wide text-[#8fa8b0] sm:inline-flex">Marcory · Abidjan, Côte d’Ivoire</span>
       </header>
 
       <main className="flex flex-1 items-center justify-center px-6 pb-10 sm:px-10">
@@ -81,7 +81,7 @@ export function LoginPage() {
         </div>
       </main>
 
-      <footer className="pointer-events-none pb-6 text-center text-xs tracking-wide text-[#55717a]">© {new Date().getFullYear()} E-LIFE Côte d’Ivoire · Treichville, Abidjan</footer>
+      <footer className="pointer-events-none pb-6 text-center text-xs tracking-wide text-[#55717a]">© {new Date().getFullYear()} E-LIFE Côte d’Ivoire · Marcory, Abidjan/footer>
     </div>
   )
 }
