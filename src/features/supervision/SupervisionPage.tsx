@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Activity, AlertTriangle, BellRing, CheckCheck, CircleDot, Radio, WifiOff } from 'lucide-react'
+import { Activity, AlertTriangle, BellRing, CheckCheck, CircleDot, Hourglass, Radio, WifiOff } from 'lucide-react'
 import { formatDateTime } from '@/lib/format'
 import { rpc } from '@/lib/supabase'
 import { nameOf, useClients, useInvalidate, useSites } from '@/lib/api'
@@ -28,28 +28,6 @@ export function LiveDot({ state, className }: { state: LiveState; className?: st
       {pulse && <span className={cn('absolute inset-0 animate-ping rounded-full opacity-60', m.dot)} />}
       <span className={cn('relative inline-flex size-2.5 rounded-full', m.dot)} />
     </span>
-  )
-}
-
-const DATA_LABELS: Record<string, string> = { temperature: 'Température', humidity: 'Humidité', power: 'Puissance', energy: 'Énergie', version: 'Version' }
-const fmtValue = (k: string, v: unknown) => {
-  if (typeof v === 'number') {
-    if (k === 'temperature') return `${v.toLocaleString('fr-FR')} °C`
-    if (k === 'humidity') return `${v.toLocaleString('fr-FR')} %`
-    if (k === 'power') return `${v.toLocaleString('fr-FR')} W`
-    return v.toLocaleString('fr-FR')
-  }
-  return String(v)
-}
-export function DataChips({ data, max = 4 }: { data: Record<string, unknown>; max?: number }) {
-  const entries = Object.entries(data ?? {}).slice(0, max)
-  if (!entries.length) return null
-  return (
-    <div className="flex flex-wrap gap-1.5">
-      {entries.map(([k, v]) => (
-        <span key={k} className="rounded-md border bg-muted/50 px-2 py-0.5 text-xs"><span className="text-muted-foreground">{DATA_LABELS[k] ?? k} </span><span className="font-medium tabular-nums">{fmtValue(k, v)}</span></span>
-      ))}
-    </div>
   )
 }
 
@@ -117,19 +95,19 @@ export function SupervisionPage() {
     <>
       <PageHeader
         title="Supervision en direct"
-        description="État des installations clientes, mis à jour en temps réel par les signaux envoyés par chaque site."
+        description="Installations clientes en ligne ou hors ligne, en temps réel. Seul le signal de vie est reçu : aucune donnée de la maison du client."
         actions={<span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground"><Radio className="size-3.5 animate-pulse text-[#69BE28]" /> Temps réel</span>}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="En ligne" value={count('en_ligne')} icon={Activity} tone="success" />
-        <StatCard label="En alerte" value={count('alerte')} icon={AlertTriangle} tone="brand" hint="Alarme non acquittée" />
+        <StatCard label="En attente du 1er signal" value={count('inconnu')} icon={Hourglass} tone="brand" hint="Installation à raccorder" />
         <StatCard label="Hors ligne" value={count('hors_ligne')} icon={WifiOff} tone="warning" hint="Aucun signal récent" />
         <StatCard label="Sites non supervisés" value={Math.max(0, notMonitored)} icon={CircleDot} tone="teal" hint="À activer depuis la fiche du site" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
         <div className="space-y-4">
-          <FilterBar<Filter> value={filter} onChange={setFilter} options={[['tous', 'Tous'], ['alerte', 'En alerte'], ['hors_ligne', 'Hors ligne'], ['en_ligne', 'En ligne'], ['inconnu', 'En attente']]} />
+          <FilterBar<Filter> value={filter} onChange={setFilter} options={[['tous', 'Tous'], ['hors_ligne', 'Hors ligne'], ['en_ligne', 'En ligne'], ['inconnu', 'En attente']]} />
           {!monitored.length ? (
             <Card><CardContent className="p-6">
               <EmptyState icon={Radio} title="Aucun site supervisé">Ouvrez la fiche d’un site, onglet « Supervision », puis « Activer la supervision » pour obtenir sa clé et les instructions Loxone / Home Assistant.</EmptyState>
@@ -152,9 +130,7 @@ export function SupervisionPage() {
                     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                       <span>Dernier signal : <span className="font-medium text-foreground">{ago(st.last_seen_at)}</span></span>
                       {mon && !mon.enabled && <Badge variant="secondary">Désactivée</Badge>}
-                      {st.open_alerts > 0 && <Badge variant="danger">{st.open_alerts} alarme{st.open_alerts > 1 ? 's' : ''}</Badge>}
                     </div>
-                    {Object.keys(st.data ?? {}).length > 0 && <div className="mt-3"><DataChips data={st.data} /></div>}
                   </Link>
                 )
               })}
@@ -163,7 +139,7 @@ export function SupervisionPage() {
         </div>
 
         <Card className="h-fit overflow-hidden xl:sticky xl:top-20">
-          <CardHeader className="border-b"><CardTitle className="flex items-center gap-2 text-base"><BellRing className="size-4 text-brand" /> Événements en direct</CardTitle></CardHeader>
+          <CardHeader className="border-b"><CardTitle className="flex items-center gap-2 text-base"><BellRing className="size-4 text-brand" /> Connexions et coupures</CardTitle></CardHeader>
           <div className="max-h-[70vh] overflow-y-auto"><EventList events={events} siteName={siteName} /></div>
         </Card>
       </div>

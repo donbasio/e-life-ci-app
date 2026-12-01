@@ -16,7 +16,7 @@ import { Field } from '@/components/ui/field'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { InfoRow } from '@/components/ui-kit'
-import { DataChips, EventList, LiveDot, useTick } from './SupervisionPage'
+import { EventList, LiveDot, useTick } from './SupervisionPage'
 import { setupTexts } from './instructions'
 
 async function copy(text: string) {
@@ -60,11 +60,11 @@ function SetupGuide({ token }: { token: string | null }) {
         <TabsTrigger value="test">Tester</TabsTrigger>
       </TabsList>
       <TabsContent value="ha" className="space-y-3 text-sm">
-        <p className="text-muted-foreground">1. Ajoutez la clé dans <b>secrets.yaml</b>, 2. le service d’envoi dans <b>configuration.yaml</b>, 3. les automatisations, puis redémarrez Home Assistant. Le site apparaît « En ligne » au premier signal.</p>
+        <p className="text-muted-foreground">1. Ajoutez la clé dans <b>secrets.yaml</b>, 2. le service d’envoi dans <b>configuration.yaml</b>, 3. l’automatisation, puis <b>redémarrez</b> Home Assistant. Le site apparaît « En ligne » au premier signal.</p>
         <CodeBlock title="secrets.yaml" text={t.haSecrets} />
         <CodeBlock title="configuration.yaml" text={t.haConfig} />
         <CodeBlock title="automations.yaml" text={t.haAutomations} />
-        <p className="text-xs text-muted-foreground">Autres événements : même action avec <code>type: event</code>, <code>severity</code> (info, avertissement, critique), <code>kind</code> (power, water, fire…) et <code>title</code>. Valeurs mesurées : <code>data: {'{'}temperature: "{'{{'} states('sensor.salon_temperature') {'}}'}"{'}'}</code>.</p>
+        <p className="text-xs text-muted-foreground">Confidentialité : Home Assistant envoie uniquement « je suis en ligne ». Aucune donnée de la maison (températures, caméras, alarmes…) n’est transmise à E-LIFE.</p>
       </TabsContent>
       <TabsContent value="loxone" className="space-y-3 text-sm">
         <p className="text-muted-foreground">Miniserver Gen. 2 ou Go (HTTPS requis ; pour un Miniserver Gen. 1, passez par Home Assistant). Dans Loxone Config :</p>
@@ -76,11 +76,7 @@ function SetupGuide({ token }: { token: string | null }) {
           <li>Ajoutez une <b>commande de sortie virtuelle</b> « E-LIFE signal de vie », méthode <b>GET</b>, commande pour <b>ON</b> ci-dessous, et reliez-la à un <b>générateur d’impulsions</b> (toutes les 5 minutes).</li>
         </ol>
         <CodeBlock title="Commande pour ON — signal de vie" text={t.loxoneHeartbeat} />
-        <ol start={3} className="list-decimal space-y-2 pl-5">
-          <li>Commande « E-LIFE alarme », reliée à la sortie d’alarme du bloc <b>Alarme</b> :</li>
-        </ol>
-        <CodeBlock title="Commande pour ON — alarme" text={t.loxoneAlarm} />
-        <p className="text-xs text-muted-foreground">Option : envoyer une valeur (température, consommation…) avec <code>{'<v>'}</code> : <code className="break-all">{t.loxoneValue}</code></p>
+        <p className="text-xs text-muted-foreground">Confidentialité : le Miniserver envoie uniquement « je suis en ligne ». Aucune donnée de la maison n’est transmise à E-LIFE.</p>
       </TabsContent>
       <TabsContent value="test" className="space-y-3 text-sm">
         <p className="text-muted-foreground">Ouvrez ce lien dans un navigateur : la réponse <code>{'{"ok":true}'}</code> s’affiche et le site passe « En ligne » ici, instantanément.</p>
@@ -155,7 +151,7 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
         <Card>
           <CardContent className="p-6">
             <EmptyState icon={Radio} title="Supervision non activée">
-              Activez la supervision pour suivre ce site en temps réel : en ligne / hors ligne, alarmes et valeurs envoyées par Loxone ou Home Assistant.
+              Activez la supervision pour savoir en temps réel si l’installation (Loxone ou Home Assistant) est en ligne ou hors ligne. Aucune donnée de la maison du client n’est collectée.
               <div className="mt-4"><Button variant="brand" disabled={pending} onClick={() => void issue(false)}>{pending ? <Loader2 className="animate-spin" /> : <Radio />} Activer la supervision</Button></div>
             </EmptyState>
           </CardContent>
@@ -178,9 +174,7 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
           <CardContent className="space-y-1">
             <InfoRow label="Dernier signal"><span title={st?.last_seen_at ? formatDateTime(st.last_seen_at) : undefined}>{ago(st?.last_seen_at)}</span></InfoRow>
             <InfoRow label="Dans cet état depuis">{st ? formatDateTime(st.state_since) : '—'}</InfoRow>
-            <InfoRow label="Alarmes non acquittées">{st?.open_alerts ?? 0}</InfoRow>
             <InfoRow label="Clé">…{mon.token_hint} <span className="text-xs text-muted-foreground">(générée le {formatDateTime(mon.token_rotated_at ?? mon.created_at)})</span></InfoRow>
-            {st && Object.keys(st.data ?? {}).length > 0 && <div className="pt-3"><DataChips data={st.data} max={12} /></div>}
           </CardContent>
         </Card>
 

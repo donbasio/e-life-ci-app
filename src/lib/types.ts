@@ -300,3 +300,47 @@ export interface SiteEvent {
   acknowledged_at: string | null
   acknowledged_by: string | null
 }
+
+// ---------------------------------------------------------------- Chantiers & interventions
+export type InterventionType = 'installation' | 'modification' | 'maintenance' | 'depannage' | 'visite'
+export type InterventionStatus = 'a_planifier' | 'planifie' | 'en_cours' | 'en_attente' | 'termine' | 'annule'
+export type InterventionPriority = 'basse' | 'normale' | 'haute' | 'urgente'
+export type MaterialStatus = 'a_prevoir' | 'commande' | 'en_stock' | 'sur_site'
+export interface Intervention {
+  id: string
+  number: string
+  site_id: string
+  type: InterventionType
+  status: InterventionStatus
+  priority: InterventionPriority
+  title: string
+  description: string | null
+  requested_by: string | null
+  requested_at: string
+  planned_start: string | null
+  planned_end: string | null
+  assignees: string[]
+  access_notes: string | null
+  completed_at: string | null
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+export interface InterventionMaterial {
+  id: string
+  intervention_id: string
+  catalog_item_id: string | null
+  label: string
+  quantity: number
+  unit: string
+  status: MaterialStatus
+  notes: string | null
+  position: number
+}
+export interface InterventionNote {
+  id: string
+  intervention_id: string
+  author_id: string | null
+  body: string
+  created_at: string
+}

@@ -26,6 +26,7 @@ import { FilterBar, InfoRow, SolutionsDots, SolutionsPicker } from '@/components
 import { VaultPanel } from '../vault/VaultPanel'
 import { SiteFiles } from './SiteFiles'
 import { SiteSupervisionPanel } from '../supervision/SiteSupervisionPanel'
+import { SiteInterventionsPanel } from '../interventions/InterventionPages'
 
 const nul = (v: string) => (v.trim() ? v.trim() : null)
 const today = () => new Date().toISOString().slice(0, 10)
@@ -193,6 +194,7 @@ export function SitePage() {
         <TabsList className="mb-2 flex h-auto flex-wrap">
           <TabsTrigger value="fiche">Fiche technique</TabsTrigger>
           {can('vault.access') && <TabsTrigger value="acces">Coffre-fort des accès</TabsTrigger>}
+          <TabsTrigger value="chantiers">Chantiers</TabsTrigger>
           {can('supervision.access') && <TabsTrigger value="supervision">Supervision</TabsTrigger>}
           <TabsTrigger value="fichiers">Fichiers</TabsTrigger>
           {can('billing.access') && <TabsTrigger value="commercial">Devis & factures</TabsTrigger>}
@@ -240,6 +242,7 @@ export function SitePage() {
           </div>
         </TabsContent>
         {can('vault.access') && <TabsContent value="acces"><VaultPanel siteId={id} focusId={params.get('bloc')} /></TabsContent>}
+        <TabsContent value="chantiers"><SiteInterventionsPanel siteId={id} /></TabsContent>
         {can('supervision.access') && <TabsContent value="supervision"><SiteSupervisionPanel siteId={id} siteName={site.name} /></TabsContent>}
         <TabsContent value="fichiers"><SiteFiles siteId={id} /></TabsContent>
         {can('billing.access') && (

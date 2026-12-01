@@ -203,13 +203,14 @@ do $$ begin
   if exists (select 1 from audit_log where changes::text like '%elife_%') then raise exception 'ECHEC: clé dans l''audit'; end if;
   if (select token_hash from site_monitors limit 1) like 'elife_%' then raise exception 'ECHEC: clé en clair'; end if;
 end $$;
--- signal de vie, puis alarme
+-- signal de vie ; toute donnée ou alarme envoyée par le site est ignorée (confidentialité)
 select monitor_ingest(:'tok', 'heartbeat', p_data => '{"temperature": 24.5}');
 select monitor_ingest(:'tok', 'event', 'critical', 'alarm', 'Alarme intrusion déclenchée');
 select monitor_ingest('mauvaise-cle', 'heartbeat') ->> 'ok' as mauvaise_cle \gset
 do $$ declare st record; begin
   select * into st from site_live_status;
-  if st.state <> 'alerte' or st.open_alerts <> 1 or (st.data ->> 'temperature')::numeric <> 24.5 then raise exception 'ECHEC: état %', st; end if;
+  if st.state <> 'en_ligne' or st.data <> '{}'::jsonb then raise exception 'ECHEC: état %', st; end if;
+  if exists (select 1 from site_events where source = 'site') then raise exception 'ECHEC: événement client conservé'; end if;
   if (select count(*) from site_events where kind = 'online') <> 1 then raise exception 'ECHEC: premier signal'; end if;
 end $$;
 \if :mauvaise_cle
@@ -227,8 +228,6 @@ do $$ begin
   if exists (select 1 from information_schema.column_privileges where table_name = 'site_monitors' and column_name = 'token_hash' and grantee = 'authenticated') then
     raise exception 'ECHEC: empreinte lisible';
   end if;
-  perform monitor_ack((select id from site_events where severity = 'critique'));
-  if (select state from site_live_status) <> 'en_ligne' then raise exception 'ECHEC: acquittement'; end if;
 end $$;
 reset role;
 -- silence prolongé → hors ligne, puis retour en ligne
@@ -238,7 +237,9 @@ select monitor_ingest(:'tok', 'heartbeat');
 do $$ begin
   if (select count(*) from site_events where kind = 'offline') <> 1 then raise exception 'ECHEC: hors ligne'; end if;
   if (select count(*) from site_events where title = 'Retour en ligne') <> 1 then raise exception 'ECHEC: retour en ligne'; end if;
-  raise notice 'OK  supervision : clé hachée, signaux, alarme, acquittement, hors ligne / retour, droits';
+  if exists (select 1 from site_events where kind = 'offline' and acknowledged_at is null) then raise exception 'ECHEC: incident hors ligne non clos'; end if;
+  if (select state from site_live_status) <> 'en_ligne' then raise exception 'ECHEC: état après retour'; end if;
+  raise notice 'OK  supervision : clé hachée, en ligne / hors ligne uniquement (aucune donnée client), retour, droits';
 end $$;
 set role authenticated;
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';   -- intégrateur : ne peut pas retirer
@@ -249,5 +250,38 @@ do $$ begin
   delete from site_monitors;
   if exists (select 1 from site_events) or exists (select 1 from site_live_status) then raise exception 'ECHEC: retrait incomplet'; end if;
   raise notice 'OK  retrait de la supervision (Co-Gérant) : état et historique effacés';
+end $$;
+reset role;
+
+-- ===== Chantiers & interventions : toute l'équipe
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';   -- commercial : crée une demande
+insert into interventions (site_id, type, title, description, requested_by)
+values ((select id from sites where name = 'Villa Cocody' limit 1), 'modification', 'Ajout de 2 scènes éclairage', 'Le client souhaite une scène « Dîner »', 'M. Koné')
+returning id as int_id \gset
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000b';   -- intégrateur : planifie, matériel, note
+update interventions set status = 'planifie', planned_start = current_date + 2, planned_end = current_date + 3,
+  assignees = array['e0000000-0000-0000-0000-00000000000b']::uuid[] where id = :'int_id';
+insert into intervention_materials (intervention_id, label, quantity) values (:'int_id', 'Touch Pure Flex', 2), (:'int_id', 'Câble 4x0,8', 25);
+insert into intervention_notes (intervention_id, body) values (:'int_id', 'Prévoir l''escabeau, plafond à 3,20 m');
+do $$ begin
+  begin
+    insert into intervention_notes (intervention_id, author_id, body)
+    values ((select id from interventions limit 1), 'e0000000-0000-0000-0000-00000000000a', 'usurpation');
+    raise exception 'ECHEC: note au nom d''un autre';
+  exception when insufficient_privilege then null; end;
+  delete from interventions;   -- refusé (RLS) : rien ne se passe
+  if (select count(*) from interventions) <> 1 then raise exception 'ECHEC: intégrateur a supprimé'; end if;
+end $$;
+update interventions set status = 'termine' where id = :'int_id';
+do $$ declare r record; begin
+  select * into r from interventions;
+  if r.number not like 'INT-%-0001' then raise exception 'ECHEC: numéro %', r.number; end if;
+  if r.completed_at is null then raise exception 'ECHEC: date de fin'; end if;
+  if (select count(*) from intervention_notes where body like 'Statut :%') <> 2 then raise exception 'ECHEC: notes de statut'; end if;
+  if (select count(*) from intervention_materials) <> 2 then raise exception 'ECHEC: matériel'; end if;
+  update interventions set number = 'X' ;
+  if (select number from interventions) = 'X' then raise exception 'ECHEC: numéro modifiable'; end if;
+  raise notice 'OK  chantiers & interventions : création par toute l''équipe, matériel, notes, statuts, numéro INT';
 end $$;
 reset role;

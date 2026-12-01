@@ -2,7 +2,7 @@ import * as React from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BookOpen, ChevronsUpDown, FileMinus2, FileText, KeyRound, LayoutDashboard, LogOut, MapPin, Menu, Receipt, Settings,
-  Radio, ShieldCheck, UserSquare2, Users, X, type LucideIcon
+  HardHat, Radio, ShieldCheck, UserSquare2, Users, X, type LucideIcon
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/lib/auth'
@@ -14,6 +14,7 @@ import { Avatar } from '@/components/Avatar'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { GlobalSearch } from './GlobalSearch'
 import { useLiveStatuses, useSupervisionRealtime } from '@/lib/supervision'
+import { useInterventionsRealtime } from '@/lib/interventions'
 import { nameOf, useSites } from '@/lib/api'
 
 interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Permission }
@@ -23,6 +24,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
     { to: '/clients', label: 'Clients', icon: UserSquare2 },
     { to: '/sites', label: 'Sites & installations', icon: MapPin },
+    { to: '/interventions', label: 'Chantiers & interventions', icon: HardHat },
     { to: '/supervision', label: 'Supervision en direct', icon: Radio, permission: 'supervision.access' },
     { to: '/coffre-fort', label: 'Coffre-fort des accès', icon: KeyRound, permission: 'vault.access' }
   ] },
@@ -49,6 +51,7 @@ export function AppLayout() {
   const { data: sites } = useSites()
   const { data: live } = useLiveStatuses()
   useSupervisionRealtime((id) => nameOf(sites, id))
+  useInterventionsRealtime()
   const issues = (live ?? []).filter((x) => x.state === 'alerte' || x.state === 'hors_ligne').length
 
   const sidebar = (

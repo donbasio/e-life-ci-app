@@ -1,3 +1,4 @@
+import { InterventionPage, InterventionsPage } from './features/interventions/InterventionPages'
 import { SupervisionPage } from './features/supervision/SupervisionPage'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { Require, RequireAuth } from '@/components/layout/guards'
@@ -25,6 +26,8 @@ const router = createBrowserRouter([
         { path: 'sites', element: <SitesPage /> },
         { path: 'sites/:id', element: <SitePage /> },
         { path: 'catalogue', element: <CatalogPage /> },
+        { path: 'interventions', element: <InterventionsPage /> },
+        { path: 'interventions/:id', element: <InterventionPage /> },
         { element: <Require permission="vault.access" />, children: [{ path: 'coffre-fort', element: <VaultPage /> }] },
         { element: <Require permission="supervision.access" />, children: [{ path: 'supervision', element: <SupervisionPage /> }] },
         {

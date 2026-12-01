@@ -80,3 +80,29 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
   vault_entries: 'Bloc d’accès (coffre-fort)', catalog_items: 'Article', quotes: 'Devis / proforma', invoices: 'Facture',
   credit_notes: 'Avoir', payments: 'Règlement'
 }
+
+// ---------------------------------------------------------------- Chantiers & interventions
+import type { InterventionPriority, InterventionStatus, InterventionType, MaterialStatus } from './types'
+export const INTERVENTION_TYPE_LABELS: Record<InterventionType, string> = {
+  installation: 'Nouvelle installation', modification: 'Demande de modification', maintenance: 'Maintenance', depannage: 'Dépannage', visite: 'Visite / étude'
+}
+export const INTERVENTION_STATUS: Record<InterventionStatus, Meta> = {
+  a_planifier: { label: 'À planifier', variant: 'slate' },
+  planifie: { label: 'Planifié', variant: 'info' },
+  en_cours: { label: 'En cours', variant: 'warning' },
+  en_attente: { label: 'En attente', variant: 'secondary' },
+  termine: { label: 'Terminé', variant: 'success' },
+  annule: { label: 'Annulé', variant: 'outline' }
+}
+export const PRIORITY_META: Record<InterventionPriority, Meta> = {
+  basse: { label: 'Basse', variant: 'outline' },
+  normale: { label: 'Normale', variant: 'slate' },
+  haute: { label: 'Haute', variant: 'warning' },
+  urgente: { label: 'Urgente', variant: 'danger' }
+}
+export const MATERIAL_STATUS: Record<MaterialStatus, Meta> = {
+  a_prevoir: { label: 'À prévoir', variant: 'danger' },
+  commande: { label: 'Commandé', variant: 'warning' },
+  en_stock: { label: 'En stock', variant: 'info' },
+  sur_site: { label: 'Sur site', variant: 'success' }
+}

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { AlertTriangle, CalendarClock, FileText, HandCoins, Receipt, Wallet } from 'lucide-react'
+import { AlertTriangle, CalendarClock, HardHat, FileText, HandCoins, Receipt, Wallet } from 'lucide-react'
 import { formatDate, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { nameOf, useKpis, useSites } from '@/lib/api'
@@ -13,6 +13,9 @@ import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { StatCard } from '@/components/ui-kit'
 import { useVaultLog, VaultLogTable } from '../vault/VaultPage'
+import { useInterventions } from '@/lib/interventions'
+import { INTERVENTION_STATUS, INTERVENTION_TYPE_LABELS } from '@/lib/labels'
+import { StatusBadge } from '@/components/StatusBadge'
 
 export function DashboardPage() {
   const { profile, can } = useAuth()
@@ -77,6 +80,7 @@ export function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+      <UpcomingInterventions />
       {can('vault.access') && (
         <Card className="mt-6 overflow-hidden">
           <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Derniers accès consultés</CardTitle><Link to="/coffre-fort" className="text-sm text-primary hover:underline">Coffre-fort</Link></CardHeader>
@@ -84,5 +88,36 @@ export function DashboardPage() {
         </Card>
       )}
     </>
+  )
+}
+
+/** Prochains chantiers et interventions en cours (toute l'équipe) */
+function UpcomingInterventions() {
+  const { data: list } = useInterventions()
+  const { data: sites } = useSites()
+  const rows = (list ?? []).filter((i) => ['a_planifier', 'planifie', 'en_cours', 'en_attente'].includes(i.status))
+    .sort((a, b) => (a.status === 'en_cours' ? -1 : 0) - (b.status === 'en_cours' ? -1 : 0) || (a.planned_start ?? '9999').localeCompare(b.planned_start ?? '9999'))
+    .slice(0, 6)
+  return (
+    <Card className="mt-6 overflow-hidden">
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <CardTitle className="flex items-center gap-2 text-base"><HardHat className="size-4 text-brand" /> Chantiers en cours et à venir</CardTitle>
+        <Link to="/interventions" className="text-sm text-primary hover:underline">Tout voir</Link>
+      </CardHeader>
+      <CardContent className="p-0">
+        <Table>
+          <TableBody>
+            {rows.map((i) => (
+              <TableRow key={i.id}>
+                <TableCell><Link className="font-medium hover:underline" to={`/interventions/${i.id}`}>{i.title}</Link><div className="text-xs text-muted-foreground">{nameOf(sites, i.site_id)} · {INTERVENTION_TYPE_LABELS[i.type]}</div></TableCell>
+                <TableCell className="text-sm">{i.planned_start ? formatDate(i.planned_start, 'EEE d MMM') : 'À planifier'}</TableCell>
+                <TableCell className="text-right"><StatusBadge map={INTERVENTION_STATUS} value={i.status} /></TableCell>
+              </TableRow>
+            ))}
+            {!rows.length && <TableRow><TableCell colSpan={3} className="py-6 text-center text-muted-foreground">Aucun chantier en cours ou prévu.</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
   )
 }
