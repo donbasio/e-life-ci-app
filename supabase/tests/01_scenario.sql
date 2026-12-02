@@ -465,3 +465,26 @@ do $$ begin
   if (select contractor_cost from interventions where type = 'releve_reseau') <> 60000 then raise exception 'ECHEC: coût technicien'; end if;
   raise notice 'OK  technicien réseau & vidéo : ses interventions, relevé réseau (câble en m, caméras), validation, coût';
 end $$;
+
+-- ===== Notifications email : nouvelles personnes attribuées uniquement
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+insert into interventions (site_id, type, title, assignees) values
+ ((select id from sites where name = 'Villa Cocody' limit 1), 'depannage', 'Test notification', array['e0000000-0000-0000-0000-0000000000e1','e0000000-0000-0000-0000-00000000000a']::uuid[])
+returning id as notif_id \gset
+update interventions set assignees = array['e0000000-0000-0000-0000-0000000000e1','e0000000-0000-0000-0000-0000000000e2']::uuid[] where id = :'notif_id';
+update interventions set title = 'Test notification (modifié)' where id = :'notif_id';
+do $$ begin
+  begin perform 1 from notification_outbox; exception when others then raise exception 'ECHEC: lecture admin'; end;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
+do $$ begin
+  if exists (select 1 from notification_outbox) then raise exception 'ECHEC: électricien lit la file'; end if;
+end $$;
+reset role;
+do $$ declare v uuid := (select id from interventions where title like 'Test notification%'); begin
+  if (select count(*) from notification_outbox where intervention_id = v) <> 2 then raise exception 'ECHEC: % notifications', (select count(*) from notification_outbox where intervention_id = v); end if;
+  if exists (select 1 from notification_outbox where intervention_id = v and recipient_id = 'e0000000-0000-0000-0000-00000000000a') then raise exception 'ECHEC: notifié soi-même'; end if;
+  if (select count(*) from notification_outbox where intervention_id = v and recipient_id = 'e0000000-0000-0000-0000-0000000000e1') <> 1 then raise exception 'ECHEC: doublon'; end if;
+  raise notice 'OK  notifications email : nouvelles personnes attribuées seulement, pas à soi-même, file réservée au Co-Gérant';
+end $$;
