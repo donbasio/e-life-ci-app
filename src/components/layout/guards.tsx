@@ -22,7 +22,7 @@ export function RequireAuth() {
 /** Accueil selon le rôle : l'électricien arrive sur ses interventions */
 export function HomeRedirect({ children }: { children: React.ReactNode }) {
   const { profile } = useAuth()
-  if (profile?.role === 'electricien') return <Navigate to="/mes-interventions" replace />
+  if (profile?.role === 'electricien' || profile?.role === 'technicien_reseau') return <Navigate to="/mes-interventions" replace />
   return <>{children}</>
 }
 

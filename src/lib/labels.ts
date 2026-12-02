@@ -11,7 +11,8 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Co-Gérant / Admin',
   integrateur: 'Intégrateur / Technicien domotique',
   commercial: 'Commercial / Facturation',
-  electricien: 'Électricien'
+  electricien: 'Électricien',
+  technicien_reseau: 'Technicien réseau & vidéo'
 }
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = { particulier: 'Particulier', entreprise: 'Entreprise / Promoteur' }
 export const CONTACT_ROLE_LABELS: Record<ContactRole, string> = {
@@ -87,7 +88,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
 // ---------------------------------------------------------------- Chantiers & interventions
 import type { InterventionPriority, InterventionStatus, InterventionType, MaterialStatus } from './types'
 export const INTERVENTION_TYPE_LABELS: Record<InterventionType, string> = {
-  inspection: 'Inspection électrique', installation: 'Nouvelle installation', modification: 'Demande de modification', maintenance: 'Maintenance', depannage: 'Dépannage', visite: 'Visite / étude'
+  inspection: 'Inspection électrique', releve_reseau: 'Relevé réseau & vidéo', installation: 'Nouvelle installation', modification: 'Demande de modification', maintenance: 'Maintenance', depannage: 'Dépannage', visite: 'Visite / étude'
 }
 export const INTERVENTION_STATUS: Record<InterventionStatus, Meta> = {
   a_planifier: { label: 'À planifier', variant: 'slate' },
@@ -115,8 +116,14 @@ import type { InspectionAction, InspectionCategory, InspectionOverall, Inspectio
 export const INSPECTION_CATEGORY_LABELS: Record<InspectionCategory, string> = {
   disjoncteur: 'Disjoncteur', differentiel: 'Disjoncteur / interrupteur différentiel', dpn: 'DPN (phase + neutre)',
   interrupteur: 'Interrupteur', prise: 'Prise de courant', alim_camera: 'Alimentation caméra Wi-Fi',
-  cablage: 'Câblage / ligne', tableau: 'Tableau électrique', autre: 'Autre'
+  cablage: 'Câblage / ligne', tableau: 'Tableau électrique',
+  cable_reseau: 'Câble réseau', prise_rj45: 'Prise / connecteur RJ45', camera: 'Caméra', switch: 'Switch',
+  point_acces: 'Point d’accès Wi-Fi', nvr: 'Enregistreur (NVR)', baie: 'Baie / brassage', autre: 'Autre'
 }
+/** Prestataires de terrain et leurs métiers */
+export const FIELD_ROLES: Role[] = ['electricien', 'technicien_reseau']
+export const ELECTRIC_CATEGORIES: InspectionCategory[] = ['disjoncteur', 'differentiel', 'dpn', 'interrupteur', 'prise', 'alim_camera', 'cablage', 'tableau', 'autre']
+export const NETWORK_CATEGORIES: InspectionCategory[] = ['cable_reseau', 'prise_rj45', 'camera', 'switch', 'point_acces', 'nvr', 'baie', 'alim_camera', 'autre']
 export const INSPECTION_ACTION_LABELS: Record<InspectionAction, string> = {
   remplacer: 'À remplacer', creer: 'À créer / ajouter', reparer: 'À réparer', controler: 'À contrôler'
 }

@@ -3,8 +3,10 @@
 // La clé service_role reste côté serveur ; l'appelant doit être un gérant (admin) actif.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
-type Role = 'admin' | 'integrateur' | 'commercial' | 'electricien'
-const ROLES: Role[] = ['admin', 'integrateur', 'commercial', 'electricien']
+type Role = 'admin' | 'integrateur' | 'commercial' | 'electricien' | 'technicien_reseau'
+const ROLES: Role[] = ['admin', 'integrateur', 'commercial', 'electricien', 'technicien_reseau']
+// Prestataires de terrain : jamais d'accès au coffre-fort
+const FIELD: Role[] = ['electricien', 'technicien_reseau']
 
 type Body =
   | { action: 'create'; email: string; password: string; full_name: string; role: Role; phone?: string; vault_access?: boolean; temporary?: boolean }
@@ -66,7 +68,7 @@ Deno.serve(async (req) => {
         if (error) return json(400, { error: error.message })
         const patch: Record<string, unknown> = {}
         if (body.phone) patch.phone = body.phone
-        if (body.vault_access !== undefined) patch.vault_access = body.role !== 'electricien' && body.vault_access
+        if (body.vault_access !== undefined) patch.vault_access = !FIELD.includes(body.role) && body.vault_access
         // Mot de passe temporaire : changement obligatoire à la première connexion (par défaut)
         patch.must_change_password = body.temporary !== false
         if (Object.keys(patch).length) await admin.from('profiles').update(patch).eq('id', data.user.id)
@@ -81,7 +83,7 @@ Deno.serve(async (req) => {
         }
         const patch: Record<string, unknown> = {}
         for (const k of ['full_name', 'role', 'phone', 'color', 'vault_access'] as const) if (body[k] !== undefined) patch[k] = body[k]
-        if (patch.role === 'electricien') patch.vault_access = false   // jamais d'accès au coffre-fort
+        if (FIELD.includes(patch.role as Role)) patch.vault_access = false   // jamais d'accès au coffre-fort
         const { error } = await admin.from('profiles').update(patch).eq('id', body.user_id)
         if (error) return json(400, { error: error.message })
         if (body.role) await admin.auth.admin.updateUserById(body.user_id, { app_metadata: { role: body.role } })

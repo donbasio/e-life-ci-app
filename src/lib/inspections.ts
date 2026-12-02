@@ -21,7 +21,9 @@ export function useInspectionReport(interventionId: string) {
 export function itemLabel(i: Pick<InspectionItem, 'category' | 'poles' | 'rating_a' | 'sensitivity_ma' | 'curve' | 'diff_type' | 'spec'>): string {
   const base: Record<string, string> = {
     disjoncteur: 'Disjoncteur', differentiel: 'Différentiel', dpn: 'Disjoncteur DPN', interrupteur: 'Interrupteur',
-    prise: 'Prise', alim_camera: 'Alimentation caméra Wi-Fi', cablage: 'Câblage', tableau: 'Tableau électrique', autre: ''
+    prise: 'Prise', alim_camera: 'Alimentation caméra Wi-Fi', cablage: 'Câblage', tableau: 'Tableau électrique',
+    cable_reseau: 'Câble réseau', prise_rj45: 'Prise RJ45', camera: 'Caméra', switch: 'Switch', point_acces: 'Point d’accès Wi-Fi',
+    nvr: 'Enregistreur (NVR)', baie: 'Baie de brassage', autre: ''
   }
   const parts = [base[i.category] ?? INSPECTION_CATEGORY_LABELS[i.category]]
   if (i.poles && i.category !== 'dpn') parts.push(i.poles)

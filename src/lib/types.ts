@@ -1,5 +1,5 @@
 /** Types du projet Supabase « E-LIFE APP » */
-export type Role = 'admin' | 'integrateur' | 'commercial' | 'electricien'
+export type Role = 'admin' | 'integrateur' | 'commercial' | 'electricien' | 'technicien_reseau'
 export type ClientType = 'particulier' | 'entreprise'
 export type ContactRole = 'proprietaire' | 'architecte' | 'electricien' | 'gestionnaire' | 'autre'
 export type InstallationType = 'residentiel' | 'tertiaire'
@@ -309,7 +309,7 @@ export interface SiteEvent {
 }
 
 // ---------------------------------------------------------------- Chantiers & interventions
-export type InterventionType = 'inspection' | 'installation' | 'modification' | 'maintenance' | 'depannage' | 'visite'
+export type InterventionType = 'inspection' | 'releve_reseau' | 'installation' | 'modification' | 'maintenance' | 'depannage' | 'visite'
 export type InterventionStatus = 'a_planifier' | 'planifie' | 'en_cours' | 'en_attente' | 'termine' | 'annule'
 export type InterventionPriority = 'basse' | 'normale' | 'haute' | 'urgente'
 export type MaterialStatus = 'a_prevoir' | 'commande' | 'en_stock' | 'sur_site'
@@ -354,7 +354,8 @@ export interface InterventionNote {
 }
 
 // ---------------------------------------------------------------- Inspections électriques
-export type InspectionCategory = 'disjoncteur' | 'differentiel' | 'dpn' | 'interrupteur' | 'prise' | 'alim_camera' | 'cablage' | 'tableau' | 'autre'
+export type InspectionCategory = 'disjoncteur' | 'differentiel' | 'dpn' | 'interrupteur' | 'prise' | 'alim_camera' | 'cablage' | 'tableau'
+  | 'cable_reseau' | 'prise_rj45' | 'camera' | 'switch' | 'point_acces' | 'nvr' | 'baie' | 'autre'
 export type InspectionAction = 'remplacer' | 'creer' | 'reparer' | 'controler'
 export type InspectionUrgency = 'normale' | 'prioritaire' | 'danger'
 export type InspectionOverall = 'conforme' | 'travaux_a_prevoir' | 'danger'

@@ -10,7 +10,7 @@ import { nameOf, useCatalog, useClients, useInvalidate, useProfiles, useSites } 
 import { useAuth } from '@/lib/auth'
 import { useIntervention, useInterventions, useMaterials, useNotes } from '@/lib/interventions'
 import {
-  entries, INTERVENTION_STATUS, INTERVENTION_TYPE_LABELS, MATERIAL_STATUS, PRIORITY_META
+  entries, INTERVENTION_STATUS, ROLE_LABELS, INTERVENTION_TYPE_LABELS, MATERIAL_STATUS, PRIORITY_META
 } from '@/lib/labels'
 import type { Intervention, InterventionPriority, InterventionStatus, InterventionType, MaterialStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -202,6 +202,13 @@ function MaterialsToPrepare() {
 }
 
 // ============================================================================ Création / modification
+/** Personnes à qui attribuer une intervention, regroupées par métier */
+const TEAM_GROUPS: { label: string; roles: string[] }[] = [
+  { label: 'Prestataires terrain', roles: ['electricien', 'technicien_reseau'] },
+  { label: 'Intégrateurs', roles: ['integrateur'] },
+  { label: 'Bureau', roles: ['admin', 'commercial'] }
+]
+
 export function InterventionDialog({ open, intervention, defaultSiteId, onClose }: { open: boolean; intervention: Intervention | null; defaultSiteId?: string; onClose(createdId?: string): void }) {
   const invalidate = useInvalidate()
   const { data: sites } = useSites()
@@ -260,23 +267,35 @@ export function InterventionDialog({ open, intervention, defaultSiteId, onClose 
             <div />
             <Field label="Début prévu"><Input type="date" value={f.planned_start} onChange={(e) => set({ planned_start: e.target.value })} /></Field>
             <Field label="Fin prévue"><Input type="date" min={f.planned_start || undefined} value={f.planned_end} onChange={(e) => set({ planned_end: e.target.value })} /></Field>
-            <Field label="Équipe prévue" className="sm:col-span-2">
-              <div className="flex flex-wrap gap-2">
-                {team.map((p) => {
-                  const on = f.assignees.includes(p.id)
+            <Field label="Attribuer à" className="sm:col-span-2" hint="Le prestataire choisi (électricien, technicien réseau & vidéo) verra l’intervention dans « Mes interventions » et y fera son relevé.">
+              <div className="space-y-2">
+                {TEAM_GROUPS.map((g) => {
+                  const people = team.filter((p) => g.roles.includes(p.role))
+                  if (!people.length) return null
                   return (
-                    <label key={p.id} className={cn('flex cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm', on && 'border-primary bg-primary/5')}>
-                      <Checkbox className="sr-only" checked={on} onCheckedChange={(v) => set({ assignees: v ? [...f.assignees, p.id] : f.assignees.filter((x) => x !== p.id) })} />
-                      <Avatar profile={p} className="size-6 text-[10px]" />{p.full_name}
-                    </label>
+                    <div key={g.label} className="flex flex-wrap items-center gap-2">
+                      <span className="w-36 shrink-0 text-xs font-medium text-muted-foreground">{g.label}</span>
+                      {people.map((p) => {
+                        const on = f.assignees.includes(p.id)
+                        return (
+                          <label key={p.id} className={cn('flex cursor-pointer items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm', on && 'border-primary bg-primary/10 font-medium')}>
+                            <Checkbox className="sr-only" checked={on} onCheckedChange={(v) => set({ assignees: v ? [...f.assignees, p.id] : f.assignees.filter((x) => x !== p.id) })} />
+                            <Avatar profile={p} className="size-6 text-[10px]" />{p.full_name}
+                            {g.roles.length > 1 && <span className="text-xs font-normal text-muted-foreground">· {ROLE_LABELS[p.role]}</span>}
+                          </label>
+                        )
+                      })}
+                    </div>
                   )
                 })}
               </div>
             </Field>
-            <Field label="Coût du prestataire (FCFA)" hint="Électricien freelance : montant convenu pour cette intervention">
-              <Input inputMode="numeric" value={f.contractor_cost} onChange={(e) => set({ contractor_cost: e.target.value.replace(/[^\d\s]/g, '') })} placeholder="Ex. 85 000" />
-            </Field>
-            <div />
+            {intervention && (<>
+              <Field label="Coût du prestataire (FCFA)" hint="Saisi par le prestataire dans son relevé ; modifiable ici si besoin">
+                <Input inputMode="numeric" value={f.contractor_cost} onChange={(e) => set({ contractor_cost: e.target.value.replace(/[^\d\s]/g, '') })} placeholder="Ex. 85 000" />
+              </Field>
+              <div />
+            </>)}
             <Field label="Accès au site, horaires, contact sur place" className="sm:col-span-2"><Textarea rows={2} value={f.access_notes} onChange={(e) => set({ access_notes: e.target.value })} /></Field>
           </div>
           <DialogFooter><Button type="button" variant="outline" onClick={() => onClose()}>Annuler</Button><Button type="submit">Enregistrer</Button></DialogFooter>
@@ -331,7 +350,7 @@ export function InterventionPage() {
               {i.access_notes && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Accès / sur place :</b> <span className="whitespace-pre-wrap">{i.access_notes}</span></div>}
             </CardContent>
           </Card>
-          {(i.type === 'inspection') && <InspectionPanel intervention={i} mode="bureau" />}
+          {(i.type === 'inspection' || i.type === 'releve_reseau') && <InspectionPanel intervention={i} mode="bureau" />}
           <MaterialsEditor interventionId={i.id} />
           <NotesPanel interventionId={i.id} />
         </div>

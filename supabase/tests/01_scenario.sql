@@ -406,3 +406,26 @@ do $$ begin
   if (select must_change_password from profiles where id = 'e0000000-0000-0000-0000-0000000000e1') then raise exception 'ECHEC: drapeau non levé'; end if;
   raise notice 'OK  mot de passe temporaire : obligation levée au changement de mot de passe';
 end $$;
+
+-- ===== Technicien réseau & vidéo : mêmes droits que l'électricien, relevé réseau
+insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
+ ('e0000000-0000-0000-0000-0000000000e2','reseau@e-life.ci','{"role":"technicien_reseau"}','{"full_name":"Technicien réseau"}');
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+insert into interventions (site_id, type, title, assignees) values
+ ((select id from sites where name = 'Villa Cocody' limit 1), 'releve_reseau', 'Câblage caméras portail', array['e0000000-0000-0000-0000-0000000000e2']::uuid[])
+returning id as res_id \gset
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e2';
+insert into inspection_items (intervention_id, category, action, spec, quantity) values (:'res_id', 'cable_reseau', 'creer', 'Cat 6 extérieur', 40), (:'res_id', 'camera', 'creer', 'Bullet PoE', 2);
+insert into inspection_reports (intervention_id, overall, labor_cost, submitted_at) values (:'res_id', 'travaux_a_prevoir', 60000, now());
+do $$ begin
+  if (select count(*) from interventions) <> 1 or (select count(*) from vault_entries) > 0 then raise exception 'ECHEC: technicien réseau voit trop'; end if;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select inspection_validate(:'res_id');
+reset role;
+do $$ begin
+  if not exists (select 1 from intervention_materials where label = 'Câble réseau Cat 6 extérieur' and unit = 'm' and quantity = 40) then raise exception 'ECHEC: matériel réseau'; end if;
+  if (select contractor_cost from interventions where type = 'releve_reseau') <> 60000 then raise exception 'ECHEC: coût technicien'; end if;
+  raise notice 'OK  technicien réseau & vidéo : ses interventions, relevé réseau (câble en m, caméras), validation, coût';
+end $$;

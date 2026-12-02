@@ -7,7 +7,7 @@ import { useAuth } from '@/lib/auth'
 import { useInterventions } from '@/lib/interventions'
 import { useAllInspectionReports } from '@/lib/inspections'
 import { formatDate } from '@/lib/format'
-import { INSPECTION_OVERALL } from '@/lib/labels'
+import { INSPECTION_OVERALL, INTERVENTION_TYPE_LABELS } from '@/lib/labels'
 import type { Intervention } from '@/lib/types'
 import { StatusBadge } from '@/components/StatusBadge'
 import { Button } from '@/components/ui/button'
@@ -35,8 +35,8 @@ export function PendingValidationBanner() {
       <div className="flex items-center gap-3 bg-[#E86C35] px-5 py-3 text-white">
         <BellRing className="size-6 animate-pulse" />
         <div>
-          <div className="text-lg font-semibold">{pending.length > 1 ? `${pending.length} relevés d’inspection à valider` : 'Relevé d’inspection à valider'}</div>
-          <div className="text-sm text-white/85">L’électricien a terminé son inspection : validation en attente</div>
+          <div className="text-lg font-semibold">{pending.length > 1 ? `${pending.length} relevés à valider` : 'Relevé à valider'}</div>
+          <div className="text-sm text-white/85">Un prestataire a terminé son relevé : validation en attente</div>
         </div>
       </div>
       <ul className="divide-y">
@@ -47,7 +47,7 @@ export function PendingValidationBanner() {
             <li key={r.intervention_id} className="flex flex-wrap items-center gap-3 px-5 py-4">
               <ClipboardCheck className="size-6 shrink-0 text-[#E86C35]" />
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{nameOf(profiles, r.submitted_by)} a terminé l’inspection « {i?.title ?? '…'} »</div>
+                <div className="font-semibold">{nameOf(profiles, r.submitted_by)} a terminé « {i?.title ?? '…'} »</div>
                 <div className="text-sm text-muted-foreground">{site?.name} · {nameOf(clients, site?.client_id)} · envoyé {ago(r.submitted_at)}</div>
               </div>
               {r.overall && <StatusBadge map={INSPECTION_OVERALL} value={r.overall} />}
@@ -76,7 +76,7 @@ export function FieldBanners() {
       <li key={i.id}>
         <Link to={`/mes-interventions/${i.id}`} className="flex items-center gap-3 px-5 py-4 transition hover:bg-black/[0.03]">
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">{i.title}</div>
+            <div className="font-semibold">{i.title} <span className="text-xs font-normal text-muted-foreground">· {INTERVENTION_TYPE_LABELS[i.type]}</span></div>
             <div className="text-sm text-muted-foreground">{site?.name}{site?.address && ` · ${site.address}`} · {i.planned_start ? formatDate(i.planned_start, 'EEEE d MMMM') : 'date à confirmer'}</div>
             {extra && <div className="mt-1 whitespace-pre-wrap text-sm font-medium text-amber-900">« {extra} »</div>}
           </div>
@@ -101,7 +101,7 @@ export function FieldBanners() {
           <div className="flex items-center gap-3 bg-emerald-600 px-5 py-3 text-white">
             <Wrench className="size-6" />
             <div>
-              <div className="text-lg font-semibold">{works.length > 1 ? `${works.length} inspections validées : travaux à réaliser` : 'Inspection validée : travaux à réaliser'}</div>
+              <div className="text-lg font-semibold">{works.length > 1 ? `${works.length} relevés validés : travaux à réaliser` : 'Relevé validé : travaux à réaliser'}</div>
               <div className="text-sm text-white/85">Le Co-Gérant a validé votre relevé. Le matériel prévu est indiqué dans l’intervention.</div>
             </div>
           </div>
@@ -113,7 +113,7 @@ export function FieldBanners() {
           <div className="flex items-center gap-3 bg-[#E86C35] px-5 py-3 text-white">
             <Zap className="size-6 animate-pulse" />
             <div>
-              <div className="text-lg font-semibold">{fresh.length > 1 ? `${fresh.length} nouvelles demandes d’inspection` : 'Nouvelle demande d’inspection'}</div>
+              <div className="text-lg font-semibold">{fresh.length > 1 ? `${fresh.length} nouvelles demandes d’intervention` : 'Nouvelle demande d’intervention'}</div>
               <div className="text-sm text-white/85">Le bureau vous a attribué {fresh.length > 1 ? 'ces interventions' : 'cette intervention'}</div>
             </div>
           </div>
