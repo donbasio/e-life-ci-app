@@ -66,12 +66,15 @@ Deno.serve(async (req) => {
           app_metadata: { role: body.role }
         })
         if (error) return json(400, { error: error.message })
-        const patch: Record<string, unknown> = {}
+        // Le profil est créé par trigger avant l'écriture de app_metadata : on fixe le rôle explicitement
+        const patch: Record<string, unknown> = { role: body.role, full_name: body.full_name }
+        if (FIELD.includes(body.role)) patch.vault_access = false
         if (body.phone) patch.phone = body.phone
         if (body.vault_access !== undefined) patch.vault_access = !FIELD.includes(body.role) && body.vault_access
         // Mot de passe temporaire : changement obligatoire à la première connexion (par défaut)
         patch.must_change_password = body.temporary !== false
-        if (Object.keys(patch).length) await admin.from('profiles').update(patch).eq('id', data.user.id)
+        const { error: pErr } = await admin.from('profiles').update(patch).eq('id', data.user.id)
+        if (pErr) return json(400, { error: pErr.message })
         await audit('USER_CREATE', data.user.id, body.email, { role: body.role, full_name: body.full_name })
         return json(200, { user_id: data.user.id })
       }
