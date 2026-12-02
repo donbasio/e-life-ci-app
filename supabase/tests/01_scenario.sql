@@ -488,3 +488,23 @@ do $$ declare v uuid := (select id from interventions where title like 'Test not
   if (select count(*) from notification_outbox where intervention_id = v and recipient_id = 'e0000000-0000-0000-0000-0000000000e1') <> 1 then raise exception 'ECHEC: doublon'; end if;
   raise notice 'OK  notifications email : nouvelles personnes attribuées seulement, pas à soi-même, file réservée au Co-Gérant';
 end $$;
+
+-- ===== Notification au Co-Gérant : relevé envoyé, puis renvoyé après correction
+select id as rel_id from interventions where title like 'Test notification%' \gset
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
+insert into inspection_reports (intervention_id, overall, submitted_at) values (:'rel_id', 'conforme', now());
+update inspection_reports set observations = 'RAS' where intervention_id = :'rel_id';
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select inspection_request_correction(:'rel_id', 'Ajoutez une photo du tableau');
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
+update inspection_reports set submitted_at = now() where intervention_id = :'rel_id';
+reset role;
+do $$ declare v uuid := (select id from interventions where title like 'Test notification%'); n int; a int; begin
+  select count(*) into a from profiles where role = 'admin' and is_active;
+  select count(*) into n from notification_outbox where kind = 'report_submitted' and intervention_id = v;
+  if n <> 2 * a then raise exception 'ECHEC: % emails Co-Gérant pour % Co-Gérant(s)', n, a; end if;
+  if exists (select 1 from notification_outbox where kind = 'report_submitted' and intervention_id = v and actor_id is distinct from 'e0000000-0000-0000-0000-0000000000e1') then raise exception 'ECHEC: auteur'; end if;
+  if not exists (select 1 from notify_claim(100) where kind = 'report_submitted' and resubmitted and not skip) then raise exception 'ECHEC: renvoi non signalé'; end if;
+  raise notice 'OK  notification Co-Gérant : relevé envoyé et renvoyé après correction, pas sur simple modification';
+end $$;
