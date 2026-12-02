@@ -36,26 +36,24 @@ Deno.serve(async () => {
   const { data: batch, error } = await db.rpc('notify_claim', { p_limit: 20 })
   if (error) return new Response(JSON.stringify({ error: error.message }), { status: 500 })
 
+  type Row = { id: number; skip: boolean; email: string | null; full_name: string | null; role: string; number: string | null; title: string;
+    type: string; priority: string; planned_start: string | null; site_name: string | null; address: string | null; city: string | null;
+    actor_name: string | null; intervention_id: string }
   let sent = 0
-  for (const n of (batch ?? []) as { id: number; recipient_id: string; intervention_id: string; actor_id: string | null }[]) {
+  for (const it of (batch ?? []) as Row[]) {
+    const n = it
     try {
-      const [{ data: to }, { data: it }, { data: actor }] = await Promise.all([
-        db.from('profiles').select('full_name, email, role, is_active').eq('id', n.recipient_id).single(),
-        db.from('interventions').select('id, number, title, type, priority, status, planned_start, sites(name, address, city)').eq('id', n.intervention_id).single(),
-        n.actor_id ? db.from('profiles').select('full_name').eq('id', n.actor_id).single() : Promise.resolve({ data: null })
-      ])
       // plus d'objet à notifier : on clôt sans envoyer
-      if (!to?.email || !to.is_active || !it || ['termine', 'annule'].includes(it.status)) {
+      if (it.skip || !it.email) {
         await db.from('notification_outbox').update({ sent_at: new Date().toISOString(), last_error: 'sans objet' }).eq('id', n.id)
         continue
       }
-      const site = (Array.isArray(it.sites) ? it.sites[0] : it.sites) as { name: string; address: string | null; city: string | null } | null
-      const place = [site?.name, site?.address, site?.city].filter(Boolean).join(', ')
-      const link = `${APP}/${FIELD.includes(to.role) ? 'mes-interventions' : 'interventions'}/${it.id}`
-      const first = (to.full_name ?? '').split(' ')[0]
-      const by = (actor as { full_name?: string } | null)?.full_name
+      const place = [it.site_name, it.address, it.city].filter(Boolean).join(', ')
+      const link = `${APP}/${FIELD.includes(it.role) ? 'mes-interventions' : 'interventions'}/${it.intervention_id}`
+      const first = (it.full_name ?? '').split(' ')[0]
+      const by = it.actor_name
       const urgent = it.priority === 'urgente' || it.priority === 'haute'
-      const subject = `${urgent ? '[' + PRIORITY[it.priority] + '] ' : ''}Nouvelle intervention — ${TYPE[it.type] ?? it.type} — ${site?.name ?? ''}`.trim()
+      const subject = `${urgent ? '[' + PRIORITY[it.priority] + '] ' : ''}Nouvelle intervention — ${TYPE[it.type] ?? it.type} — ${it.site_name ?? ''}`.trim()
       const text = [
         `Bonjour ${first},`, '',
         `Une intervention vous a été attribuée${by ? ' par ' + by : ''}.`, '',
@@ -79,7 +77,7 @@ Deno.serve(async () => {
 <p><a href="${link}" style="display:inline-block;background:#E86C35;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:bold">Ouvrir l’intervention</a></p>
 <p style="font-size:12px;color:#94a3b8;margin-top:24px">E-LIFE Côte d’Ivoire — message automatique, merci de ne pas y répondre.</p>
 </div>`
-      await transport.sendMail({ from: `"E-LIFE Côte d’Ivoire" <${user}>`, to: to.email, subject, text, html })
+      await transport.sendMail({ from: `"E-LIFE Côte d’Ivoire" <${user}>`, to: it.email, subject, text, html })
       await db.from('notification_outbox').update({ sent_at: new Date().toISOString(), last_error: null }).eq('id', n.id)
       sent++
     } catch (e) {
