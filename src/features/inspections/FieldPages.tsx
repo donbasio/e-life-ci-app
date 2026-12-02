@@ -57,13 +57,13 @@ export function MyInterventionsPage() {
       <FieldBanners />
       <div className="space-y-6">
         <section>
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">À faire ({open.length})</h2>
+          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">À Faire ({open.length})</h2>
           {open.length ? <div className="space-y-3">{open.map(card)}</div>
             : <Card><CardContent className="p-6"><EmptyState icon={HardHat} title="Aucune intervention en attente">Le bureau vous attribuera vos prochaines inspections ici.</EmptyState></CardContent></Card>}
         </section>
         {!!done.length && (
           <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Terminées récemment</h2>
+            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Terminées Récemment</h2>
             <div className="space-y-3 opacity-80">{done.map(card)}</div>
           </section>
         )}
@@ -147,13 +147,13 @@ export function MyInterventionPage() {
           )}
           {i.description && (
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="size-4 text-brand" /> Consignes du bureau</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="size-4 text-brand" /> Consignes du Bureau</CardTitle></CardHeader>
               <CardContent><p className="whitespace-pre-wrap text-sm">{i.description}</p></CardContent>
             </Card>
           )}
           {!!mats?.length && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Matériel prévu</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">Matériel Prévu</CardTitle></CardHeader>
               <CardContent className="space-y-1.5 text-sm">
                 {mats.map((m) => <div key={m.id} className="flex items-center justify-between gap-2"><span>{m.label} × {Number(m.quantity).toLocaleString('fr-FR')}</span><StatusBadge map={MATERIAL_STATUS} value={m.status} /></div>)}
               </CardContent>

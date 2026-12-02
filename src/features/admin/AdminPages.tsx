@@ -217,9 +217,9 @@ export function AtAuditPage() {
   const { data: vlog } = useVaultLog(300)
   return (
     <>
-      <PageHeader title="Journal d’audit" description="Connexions, modifications, opérations financières et consultations du coffre-fort. Non modifiable." />
+      <PageHeader title="Journal d’Audit" description="Connexions, modifications, opérations financières et consultations du coffre-fort. Non modifiable." />
       <Tabs defaultValue="general">
-      <TabsList className="mb-3"><TabsTrigger value="general">Journal général</TabsTrigger><TabsTrigger value="coffre">Accès au coffre-fort</TabsTrigger></TabsList>
+      <TabsList className="mb-3"><TabsTrigger value="general">Journal Général</TabsTrigger><TabsTrigger value="coffre">Accès au Coffre-Fort</TabsTrigger></TabsList>
       <TabsContent value="coffre"><Card className="overflow-x-auto"><VaultLogTable rows={vlog} showUser /></Card></TabsContent>
       <TabsContent value="general">
       <div className="mb-4 flex gap-2">
@@ -304,11 +304,11 @@ export function AtSettingsPage() {
 
   return (
     <form onSubmit={save}>
-      <PageHeader title="Paramètres société" description="Coordonnées E-LIFE Côte d’Ivoire imprimées sur les proformas, devis, factures et avoirs." actions={<Button type="submit" disabled={busy}><Save /> Enregistrer</Button>} />
+      <PageHeader title="Paramètres Société" description="Coordonnées E-LIFE Côte d’Ivoire imprimées sur les proformas, devis, factures et avoirs." actions={<Button type="submit" disabled={busy}><Save /> Enregistrer</Button>} />
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle className="text-base">Identité & mentions légales</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="text-base">Identité & Mentions Légales</CardTitle></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               {text('name', 'Raison sociale')}
               {text('legal_form', 'Forme juridique', { placeholder: 'SARL au capital de …' })}
@@ -331,7 +331,7 @@ export function AtSettingsPage() {
             </CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle className="text-base">Documents commerciaux</CardTitle><CardDescription>Numérotation automatique : PRF- (proforma), DEV- (devis), FAC- (à l’émission), AV- (à l’émission), suivis de l’année et d’un compteur.</CardDescription></CardHeader>
+            <CardHeader><CardTitle className="text-base">Documents Commerciaux</CardTitle><CardDescription>Numérotation automatique : PRF- (proforma), DEV- (devis), FAC- (à l’émission), AV- (à l’émission), suivis de l’année et d’un compteur.</CardDescription></CardHeader>
             <CardContent className="grid gap-4 sm:grid-cols-2">
               <Field label="Validité des devis / proformas (jours)"><Input type="number" min={1} value={f.quote_validity_days} onChange={(e) => set({ quote_validity_days: Number(e.target.value) })} /></Field>
               <Field label="Délai de paiement des factures (jours)" hint="0 = payable à réception"><Input type="number" min={0} value={f.payment_terms_days} onChange={(e) => set({ payment_terms_days: Number(e.target.value) })} /></Field>
@@ -349,7 +349,7 @@ export function AtSettingsPage() {
           </Card>
         </div>
         <Card className="h-fit">
-          <CardHeader><CardTitle className="text-base">Cachet de l’entreprise</CardTitle><CardDescription>Apposé automatiquement sous la signature des factures et avoirs émis.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="text-base">Cachet de l’Entreprise</CardTitle><CardDescription>Apposé automatiquement sous la signature des factures et avoirs émis.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <div className="flex min-h-36 items-center justify-center rounded-lg border border-dashed bg-muted/30 p-4">
               {stamp ? <img src={stamp} alt="Cachet E-LIFE Côte d’Ivoire" className="max-h-36" /> : <span className="text-sm text-muted-foreground">Aucun cachet</span>}

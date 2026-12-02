@@ -352,7 +352,7 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
       <Dialog open={!!validating} onOpenChange={(o) => !o && setValidating(null)}>
         <DialogContent className="max-w-md">
           <form onSubmit={validate} className="space-y-4">
-            <DialogHeader><DialogTitle>Valider le relevé</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Valider le Relevé</DialogTitle></DialogHeader>
             <p className="text-sm text-muted-foreground">Le relevé sera verrouillé pour le prestataire{toDo.length ? `, et ${toDo.length} article(s) seront ajoutés au matériel nécessaire` : ''}{report?.labor_cost != null ? `. Coût du prestataire retenu : ${formatFCFA(report.labor_cost)}` : ''}. Quelle est la suite ?</p>
             <div className="space-y-2">
               {([['a_planifier', 'Travaux à planifier', 'Vous fixerez la date plus tard'], ['planifie', 'Travaux planifiés', 'Fixer la date maintenant'], ['termine', 'Aucun travaux : clôturer', 'Installation conforme, rien à faire']] as const).map(([k, l, h]) => (
@@ -370,7 +370,7 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
       <Dialog open={correction !== null} onOpenChange={(o) => !o && setCorrection(null)}>
         <DialogContent className="max-w-md">
           <form onSubmit={askCorrection} className="space-y-4">
-            <DialogHeader><DialogTitle>Demander une correction</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Demander une Correction</DialogTitle></DialogHeader>
             <Field label="Ce que le prestataire doit corriger *"><Textarea rows={4} required autoFocus value={correction ?? ''} onChange={(e) => setCorrection(e.target.value)} placeholder="Ex. préciser le calibre du différentiel du tableau principal, ajouter une photo…" /></Field>
             <DialogFooter><Button type="button" variant="outline" onClick={() => setCorrection(null)}>Annuler</Button><Button type="submit" disabled={busy}>Envoyer la demande</Button></DialogFooter>
           </form>

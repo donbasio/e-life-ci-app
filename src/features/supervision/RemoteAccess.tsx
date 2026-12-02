@@ -106,7 +106,7 @@ export function HomeAssistantRemote({ monitorId, name, online }: { monitorId: st
         <DialogContent className="max-w-lg">
           <form onSubmit={save} className="space-y-4" autoComplete="off">
             <DialogHeader>
-              <DialogTitle>Accès à distance — {name}</DialogTitle>
+              <DialogTitle>Accès à Distance — {name}</DialogTitle>
               <DialogDescription>Le jeton est chiffré dès l’enregistrement et ne sera plus jamais affiché. E-LIFE l’utilise uniquement pour redémarrer Home Assistant ; chaque redémarrage est tracé.</DialogDescription>
             </DialogHeader>
             <Field label="Adresse de Home Assistant depuis internet *" hint="Nabu Casa (https://xxxx.ui.nabu.casa) ou votre adresse DynDNS en HTTPS. Pas d’adresse locale (192.168…).">

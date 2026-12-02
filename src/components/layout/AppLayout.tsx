@@ -22,27 +22,27 @@ interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Pe
 
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: 'Terrain', items: [
-    { to: '/mes-interventions', label: 'Mes interventions', icon: HardHat, permission: 'field.access' }
+    { to: '/mes-interventions', label: 'Mes Interventions', icon: HardHat, permission: 'field.access' }
   ] },
   { section: 'Activité', items: [
-    { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, permission: 'team.access' },
+    { to: '/', label: 'Tableau de Bord', icon: LayoutDashboard, permission: 'team.access' },
     { to: '/clients', label: 'Clients', icon: UserSquare2, permission: 'team.access' },
-    { to: '/sites', label: 'Sites & installations', icon: MapPin, permission: 'team.access' },
-    { to: '/interventions', label: 'Chantiers & interventions', icon: HardHat, permission: 'team.access' }
+    { to: '/sites', label: 'Sites & Installations', icon: MapPin, permission: 'team.access' },
+    { to: '/interventions', label: 'Chantiers & Interventions', icon: HardHat, permission: 'team.access' }
   ] },
-  { section: 'Suivi technique', items: [
-    { to: '/supervision', label: 'Supervision en direct', icon: Radio, permission: 'supervision.access' },
-    { to: '/coffre-fort', label: 'Coffre-fort des accès', icon: KeyRound, permission: 'vault.access' }
+  { section: 'Suivi Technique', items: [
+    { to: '/supervision', label: 'Supervision en Direct', icon: Radio, permission: 'supervision.access' },
+    { to: '/coffre-fort', label: 'Coffre-Fort des Accès', icon: KeyRound, permission: 'vault.access' }
   ] },
   { section: 'Commercial', items: [
-    { to: '/devis', label: 'Proformas & devis', icon: FileText, permission: 'billing.access' },
+    { to: '/devis', label: 'Proformas & Devis', icon: FileText, permission: 'billing.access' },
     { to: '/factures', label: 'Factures', icon: Receipt, permission: 'billing.access' },
     { to: '/avoirs', label: 'Avoirs', icon: FileMinus2, permission: 'billing.access' },
     { to: '/catalogue', label: 'Catalogue', icon: BookOpen, permission: 'team.access' }
   ] },
   { section: 'Administration', items: [
     { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users, permission: 'admin.access' },
-    { to: '/admin/audit', label: 'Journal d’audit', icon: ShieldCheck, permission: 'admin.access' },
+    { to: '/admin/audit', label: 'Journal d’Audit', icon: ShieldCheck, permission: 'admin.access' },
     { to: '/admin/parametres', label: 'Paramètres', icon: Settings, permission: 'admin.access' }
   ] }
 ]

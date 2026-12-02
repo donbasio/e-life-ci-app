@@ -47,7 +47,7 @@ export function QuotesPage() {
   })
   return (
     <>
-      <PageHeader title="Proformas & devis" description="Proforma / devis → facture → avoir, en un clic." actions={<>
+      <PageHeader title="Proformas & Devis" description="Proforma / devis → facture → avoir, en un clic." actions={<>
         <Button variant="outline" asChild><Link to="/devis/nouveau?type=proforma"><FilePlus2 /> Proforma</Link></Button>
         <Button asChild><Link to="/devis/nouveau"><FilePlus2 /> Nouveau devis</Link></Button>
       </>} />
@@ -371,7 +371,7 @@ export function DocPage({ kind }: { kind: DocKind }) {
         <div className="space-y-6">
           {kind !== 'credit' && (
             <Card>
-              <CardHeader><CardTitle className="text-base">Échéancier d’acomptes</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">Échéancier d’Acomptes</CardTitle></CardHeader>
               <CardContent className="space-y-2 text-sm">
                 {terms.map((t, i) => (
                   <div key={t.id ?? i} className="flex items-center gap-2">
@@ -506,7 +506,7 @@ function PaymentDialog({ open, onClose, invoiceId, rest, terms, progress }: { op
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
         <form onSubmit={submit} className="space-y-4">
-          <DialogHeader><DialogTitle>Enregistrer un règlement</DialogTitle><DialogDescription>Reste à payer : {formatFCFA(rest)}.</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>Enregistrer un Règlement</DialogTitle><DialogDescription>Reste à payer : {formatFCFA(rest)}.</DialogDescription></DialogHeader>
           {!!terms.length && (
             <Field label="Échéance concernée">
               <NativeSelect value={f.installment_id} onChange={(e) => setF({ ...f, installment_id: e.target.value })}>
@@ -533,7 +533,7 @@ function CancelDialog({ open, onClose, onConfirm }: { open: boolean; onClose(): 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-w-md">
-        <DialogHeader><DialogTitle>Annuler la facture</DialogTitle><DialogDescription>Possible uniquement sans règlement ni avoir. Sinon, établissez un avoir.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>Annuler la Facture</DialogTitle><DialogDescription>Possible uniquement sans règlement ni avoir. Sinon, établissez un avoir.</DialogDescription></DialogHeader>
         <Field label="Motif *"><Input value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
         <DialogFooter><Button variant="outline" onClick={onClose}>Retour</Button><Button variant="destructive" disabled={!reason.trim()} onClick={() => onConfirm(reason.trim())}>Annuler la facture</Button></DialogFooter>
       </DialogContent>

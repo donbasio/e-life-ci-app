@@ -87,7 +87,7 @@ export function IdleLogout({ signOut: signOutProp, loginPath = '/connexion' }: {
     <Dialog open={secondsLeft !== null} onOpenChange={(o) => !o && markActivity()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><Clock className="size-5 text-brand" /> Session inactive</DialogTitle>
+          <DialogTitle className="flex items-center gap-2"><Clock className="size-5 text-brand" /> Session Inactive</DialogTitle>
           <DialogDescription>
             Sans activité, vous serez déconnecté dans <span className="font-semibold text-foreground tabular-nums">{secondsLeft} s</span>.
             Enregistrez votre travail en cours.

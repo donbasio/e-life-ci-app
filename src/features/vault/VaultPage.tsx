@@ -60,7 +60,7 @@ export function VaultPage() {
 
   return (
     <>
-      <PageHeader title="Coffre-fort des accès" description="Tous les blocs d’accès par site. Utilisez la recherche en haut (Ctrl K) pour retrouver un accès par client, plateforme, email, n° de série ou IP." />
+      <PageHeader title="Coffre-Fort des Accès" description="Tous les blocs d’accès par site. Utilisez la recherche en haut (Ctrl K) pour retrouver un accès par client, plateforme, email, n° de série ou IP." />
       <div className="mb-4"><FilterBar<VaultCategory | 'tous'> value={cat} onChange={setCat} options={[['tous', 'Toutes les plateformes'], ...entries(VAULT_CATEGORY_LABELS)]} /></div>
       <div className="grid gap-6 xl:grid-cols-[1fr_440px]">
         <Card className="overflow-hidden">

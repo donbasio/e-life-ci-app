@@ -43,7 +43,7 @@ export function SitesPage() {
     && (status === 'tous' || (status === 'actifs' ? s.status !== 'archive' : s.status === status)))
   return (
     <>
-      <PageHeader title="Sites & installations" description="Villas, appartements, bureaux et immeubles équipés ou en projet." actions={<Button onClick={() => setCreating(true)}><Plus /> Nouveau site</Button>} />
+      <PageHeader title="Sites & Installations" description="Villas, appartements, bureaux et immeubles équipés ou en projet." actions={<Button onClick={() => setCreating(true)}><Plus /> Nouveau site</Button>} />
       <div className="mb-4 flex flex-col gap-2">
         <FilterBar<Platform | 'tous'> value={platform} onChange={setPlatform} options={[['tous', 'Toutes solutions'], ...entries(PLATFORM_LABELS)]} />
         <FilterBar<SiteStatus | 'actifs' | 'tous'> value={status} onChange={setStatus} options={[['actifs', 'Actifs'], ...SITE_STATUS_CHOICES.map(([k, m]) => [k, m.label] as [SiteStatus, string]), ['tous', 'Tous']]} />
@@ -198,12 +198,12 @@ export function SitePage() {
       />
       <Tabs value={tab} onValueChange={(v) => setParams({ onglet: v }, { replace: true })}>
         <TabsList className="mb-2 flex h-auto flex-wrap">
-          <TabsTrigger value="fiche">Fiche technique</TabsTrigger>
-          {can('vault.access') && <TabsTrigger value="acces">Coffre-fort des accès</TabsTrigger>}
+          <TabsTrigger value="fiche">Fiche Technique</TabsTrigger>
+          {can('vault.access') && <TabsTrigger value="acces">Coffre-Fort des Accès</TabsTrigger>}
           <TabsTrigger value="chantiers">Chantiers</TabsTrigger>
           {can('supervision.access') && <TabsTrigger value="supervision">Supervision</TabsTrigger>}
           <TabsTrigger value="fichiers">Fichiers</TabsTrigger>
-          {can('billing.access') && <TabsTrigger value="commercial">Devis & factures</TabsTrigger>}
+          {can('billing.access') && <TabsTrigger value="commercial">Devis & Factures</TabsTrigger>}
         </TabsList>
         <TabsContent value="fiche">
           <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -221,7 +221,7 @@ export function SitePage() {
               </CardContent>
             </Card>
             <Card className="overflow-hidden">
-              <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="flex items-center gap-2 text-base"><CalendarClock className="size-4" /> Échéances & renouvellements</CardTitle><Button size="sm" variant="outline" onClick={() => setRenewal(null)}><Plus /> Ajouter</Button></CardHeader>
+              <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="flex items-center gap-2 text-base"><CalendarClock className="size-4" /> Échéances & Renouvellements</CardTitle><Button size="sm" variant="outline" onClick={() => setRenewal(null)}><Plus /> Ajouter</Button></CardHeader>
               <Table>
                 <TableHeader><TableRow><TableHead>Échéance</TableHead><TableHead>Type</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Montant</TableHead><TableHead className="w-28" /></TableRow></TableHeader>
                 <TableBody>

@@ -243,7 +243,7 @@ export function ClientPage() {
         </div>
         <div className="space-y-6">
           <Card className="overflow-hidden">
-            <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Sites & installations ({clientSites.length})</CardTitle><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></CardHeader>
+            <CardHeader className="flex-row items-center justify-between space-y-0"><CardTitle className="text-base">Sites & Installations ({clientSites.length})</CardTitle><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></CardHeader>
             {!clientSites.length ? <CardContent><EmptyState icon={MapPin} title="Aucun site">Un client peut avoir plusieurs sites : « Villa Cocody », « Villa Assinie », « Bureaux Plateau »…<div className="mt-3"><Button size="sm" onClick={() => setNewSite(true)}><Plus /> Ajouter un site</Button></div></EmptyState></CardContent> : (
               <Table>
                 <TableHeader><TableRow><TableHead>Site</TableHead><TableHead>Solutions</TableHead><TableHead>Mise en service</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
@@ -262,7 +262,7 @@ export function ClientPage() {
           </Card>
           {can('billing.access') && (
             <Card className="overflow-hidden">
-              <CardHeader><CardTitle className="text-base">Documents commerciaux</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="text-base">Documents Commerciaux</CardTitle></CardHeader>
               <Table>
                 <TableHeader><TableRow><TableHead>Document</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Montant TTC</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
                 <TableBody>

@@ -11,10 +11,10 @@ import type { LiveState, LiveStatus, MonitorSystem, SiteEvent, SiteMonitor } fro
 export const SIGNAL_URL = `${import.meta.env.VITE_SUPABASE_URL as string}/functions/v1/site-signal`
 
 export const LIVE_META: Record<LiveState, { label: string; dot: string; text: string; ring: string }> = {
-  en_ligne: { label: 'En ligne', dot: 'bg-[#69BE28]', text: 'text-[#3d7a14]', ring: 'ring-[#69BE28]/30' },
-  alerte: { label: 'En alerte', dot: 'bg-[#E86C35]', text: 'text-[#c2531f]', ring: 'ring-[#E86C35]/30' },
-  hors_ligne: { label: 'Hors ligne', dot: 'bg-red-600', text: 'text-red-700', ring: 'ring-red-600/30' },
-  inconnu: { label: 'En attente du 1er signal', dot: 'bg-slate-400', text: 'text-slate-600', ring: 'ring-slate-400/30' }
+  en_ligne: { label: 'En Ligne', dot: 'bg-[#69BE28]', text: 'text-[#3d7a14]', ring: 'ring-[#69BE28]/30' },
+  alerte: { label: 'En Alerte', dot: 'bg-[#E86C35]', text: 'text-[#c2531f]', ring: 'ring-[#E86C35]/30' },
+  hors_ligne: { label: 'Hors Ligne', dot: 'bg-red-600', text: 'text-red-700', ring: 'ring-red-600/30' },
+  inconnu: { label: 'En Attente du 1er Signal', dot: 'bg-slate-400', text: 'text-slate-600', ring: 'ring-slate-400/30' }
 }
 
 export const ago = (iso: string | null | undefined) =>
@@ -83,7 +83,7 @@ export function useSupervisionRealtime(siteName: (id: string) => string) {
 }
 
 export const SYSTEM_LABELS: Record<MonitorSystem, string> = {
-  home_assistant: 'Home Assistant', loxone: 'Miniserver Loxone', tuya: 'Passerelle Tuya', autre: 'Autre système'
+  home_assistant: 'Home Assistant', loxone: 'Miniserver Loxone', tuya: 'Passerelle Tuya', autre: 'Autre Système'
 }
 export const systemName = (m: Pick<SiteMonitor, 'system' | 'label'>) => m.label?.trim() || SYSTEM_LABELS[m.system]
 
@@ -108,7 +108,7 @@ export function elapsed(iso: string | null | undefined): string {
 }
 
 export const STATE_SINCE_LABEL: Record<LiveState, string> = {
-  en_ligne: 'En ligne depuis', hors_ligne: 'Hors ligne depuis', alerte: 'En alerte depuis', inconnu: 'En attente depuis'
+  en_ligne: 'En Ligne depuis', hors_ligne: 'Hors Ligne depuis', alerte: 'En Alerte depuis', inconnu: 'En Attente depuis'
 }
 
 /** « 18:02 (3 h 16) » aujourd'hui, sinon « 30/11 à 18:02 (1 j 3 h) » */

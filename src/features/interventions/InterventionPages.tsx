@@ -73,7 +73,7 @@ export function InterventionsPage() {
   return (
     <>
       <PageHeader
-        title="Chantiers & interventions"
+        title="Chantiers & Interventions"
         description="Chantiers en cours et à venir, demandes de modification des clients, matériel à préparer et notes partagées avec toute l’équipe."
         actions={<Button onClick={() => setCreating(true)}><Plus /> Nouvelle intervention</Button>}
       />
@@ -344,7 +344,7 @@ export function InterventionPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>
-            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="size-4 text-brand" /> Travaux prévus</CardTitle></CardHeader>
+            <CardHeader><CardTitle className="flex items-center gap-2 text-base"><ClipboardList className="size-4 text-brand" /> Travaux Prévus</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <p className="whitespace-pre-wrap text-sm">{i.description || <span className="text-muted-foreground">Aucune description.</span>}</p>
               {i.access_notes && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Accès / sur place :</b> <span className="whitespace-pre-wrap">{i.access_notes}</span></div>}
@@ -412,7 +412,7 @@ function MaterialsEditor({ interventionId }: { interventionId: string }) {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="flex items-center gap-2 text-base"><ListChecks className="size-4 text-brand" /> Matériel nécessaire</CardTitle>
+        <CardTitle className="flex items-center gap-2 text-base"><ListChecks className="size-4 text-brand" /> Matériel Nécessaire</CardTitle>
         {!!mats?.length && <Badge variant={ready === mats.length ? 'success' : 'warning'}>{ready}/{mats.length} sur site</Badge>}
       </CardHeader>
       {!!mats?.length && (
@@ -465,7 +465,7 @@ export function NotesPanel({ interventionId }: { interventionId: string }) {
   }
   return (
     <Card>
-      <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MessageSquare className="size-4 text-brand" /> Notes de l’équipe</CardTitle></CardHeader>
+      <CardHeader><CardTitle className="flex items-center gap-2 text-base"><MessageSquare className="size-4 text-brand" /> Notes de l’Équipe</CardTitle></CardHeader>
       <CardContent className="space-y-4">
         <form onSubmit={post} className="flex gap-2">
           <Textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Info pour l’équipe : avancement, point bloquant, consigne du client…"
@@ -504,7 +504,7 @@ export function SiteInterventionsPanel({ siteId }: { siteId: string }) {
   return (
     <Card className="overflow-hidden">
       <CardHeader className="flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">Chantiers & interventions ({list?.length ?? 0})</CardTitle>
+        <CardTitle className="text-base">Chantiers & Interventions ({list?.length ?? 0})</CardTitle>
         <Button size="sm" onClick={() => setCreating(true)}><Plus /> Nouvelle intervention</Button>
       </CardHeader>
       {!list?.length ? <CardContent><EmptyState icon={HardHat} title="Aucune intervention sur ce site">Installation, demande de modification du client, maintenance, dépannage…</EmptyState></CardContent> : (

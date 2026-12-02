@@ -32,7 +32,7 @@ export function Require({ permission }: { permission: Permission }) {
     return (
       <div className="mx-auto mt-24 max-w-md text-center">
         <ShieldAlert className="mx-auto mb-4 size-10 text-muted-foreground" />
-        <h2 className="text-lg font-semibold">Accès restreint</h2>
+        <h2 className="text-lg font-semibold">Accès Restreint</h2>
         <p className="mt-1 text-sm text-muted-foreground">Votre rôle ne permet pas d’accéder à ce module. Contactez le Co-Gérant si nécessaire.</p>
       </div>
     )

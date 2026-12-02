@@ -153,7 +153,7 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
       <Dialog open={adding} onOpenChange={setAdding}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Superviser un système</DialogTitle>
+            <DialogTitle>Superviser un Système</DialogTitle>
             <DialogDescription>Choisissez l’équipement de ce site à surveiller. Chacun aura son propre voyant en ligne / hors ligne.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
@@ -221,7 +221,7 @@ export function SiteSupervisionPanel({ siteId, siteName }: { siteId: string; sit
         {!!free.length && <Button variant="outline" onClick={() => setAdding(true)}><Plus /> Superviser un autre système (Loxone, Home Assistant…)</Button>}
 
         <Card>
-          <CardHeader><CardTitle className="text-base">Instructions d’installation</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Instructions d’Installation</CardTitle></CardHeader>
           <CardContent><SetupGuide token={null} system={mons[0].system} /></CardContent>
         </Card>
       </div>

@@ -100,20 +100,20 @@ export function SupervisionPage() {
   return (
     <>
       <PageHeader
-        title="Supervision en direct"
+        title="Supervision en Direct"
         description="Installations clientes en ligne ou hors ligne, en temps réel. Seul le signal de vie est reçu : aucune donnée de la maison du client."
         actions={<span className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs text-muted-foreground"><Radio className="size-3.5 animate-pulse text-[#69BE28]" /> Temps réel</span>}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Systèmes en ligne" value={count('en_ligne')} icon={Activity} tone="success" hint="Home Assistant, Miniservers Loxone…" />
-        <StatCard label="Systèmes hors ligne" value={count('hors_ligne')} icon={WifiOff} tone="warning" hint="Aucun signal récent" />
-        <StatCard label="En attente du 1er signal" value={count('inconnu')} icon={Hourglass} tone="brand" hint="Système à raccorder" />
-        <StatCard label="Sites non supervisés" value={Math.max(0, notMonitored)} icon={CircleDot} tone="teal" hint="À activer depuis la fiche du site" />
+        <StatCard label="Systèmes en Ligne" value={count('en_ligne')} icon={Activity} tone="success" hint="Home Assistant, Miniservers Loxone…" />
+        <StatCard label="Systèmes Hors Ligne" value={count('hors_ligne')} icon={WifiOff} tone="warning" hint="Aucun signal récent" />
+        <StatCard label="En Attente du 1er Signal" value={count('inconnu')} icon={Hourglass} tone="brand" hint="Système à raccorder" />
+        <StatCard label="Sites Non Supervisés" value={Math.max(0, notMonitored)} icon={CircleDot} tone="teal" hint="À activer depuis la fiche du site" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1fr_400px]">
         <div className="space-y-4">
-          <FilterBar<Filter> value={filter} onChange={setFilter} options={[['tous', 'Tous'], ['hors_ligne', 'Hors ligne'], ['en_ligne', 'En ligne'], ['inconnu', 'En attente']]} />
+          <FilterBar<Filter> value={filter} onChange={setFilter} options={[['tous', 'Tous'], ['hors_ligne', 'Hors Ligne'], ['en_ligne', 'En Ligne'], ['inconnu', 'En Attente']]} />
           {!bySite.length ? (
             <Card><CardContent className="p-6">
               <EmptyState icon={Radio} title="Aucun site supervisé">Ouvrez la fiche d’un site, onglet « Supervision », puis « Activer la supervision » pour obtenir sa clé et les instructions Loxone / Home Assistant.</EmptyState>
@@ -153,7 +153,7 @@ export function SupervisionPage() {
         </div>
 
         <Card className="h-fit overflow-hidden xl:sticky xl:top-20">
-          <CardHeader className="border-b"><CardTitle className="flex items-center gap-2 text-base"><BellRing className="size-4 text-brand" /> Connexions et coupures</CardTitle></CardHeader>
+          <CardHeader className="border-b"><CardTitle className="flex items-center gap-2 text-base"><BellRing className="size-4 text-brand" /> Connexions et Coupures</CardTitle></CardHeader>
           <div className="max-h-[70vh] overflow-y-auto"><EventList events={events} siteName={siteName} /></div>
         </Card>
       </div>
