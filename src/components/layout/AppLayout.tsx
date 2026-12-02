@@ -21,12 +21,16 @@ import { nameOf, useSites } from '@/lib/api'
 interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Permission }
 
 const NAV: { section: string; items: NavItem[] }[] = [
-  { section: 'Supervision', items: [
+  { section: 'Terrain', items: [
+    { to: '/mes-interventions', label: 'Mes interventions', icon: HardHat, permission: 'field.access' }
+  ] },
+  { section: 'Activité', items: [
     { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, permission: 'team.access' },
-    { to: '/mes-interventions', label: 'Mes interventions', icon: HardHat, permission: 'field.access' },
     { to: '/clients', label: 'Clients', icon: UserSquare2, permission: 'team.access' },
     { to: '/sites', label: 'Sites & installations', icon: MapPin, permission: 'team.access' },
-    { to: '/interventions', label: 'Chantiers & interventions', icon: HardHat, permission: 'team.access' },
+    { to: '/interventions', label: 'Chantiers & interventions', icon: HardHat, permission: 'team.access' }
+  ] },
+  { section: 'Suivi technique', items: [
     { to: '/supervision', label: 'Supervision en direct', icon: Radio, permission: 'supervision.access' },
     { to: '/coffre-fort', label: 'Coffre-fort des accès', icon: KeyRound, permission: 'vault.access' }
   ] },

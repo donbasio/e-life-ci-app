@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { formatDistanceToNowStrict, parseISO } from 'date-fns'
 import { fr } from 'date-fns/locale'
-import { AlertTriangle, BellRing, ChevronRight, ClipboardCheck, Zap } from 'lucide-react'
+import { AlertTriangle, BellRing, ChevronRight, ClipboardCheck, Wrench, Zap } from 'lucide-react'
 import { nameOf, useClients, useProfiles, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { useInterventions } from '@/lib/interventions'
@@ -68,7 +68,8 @@ export function FieldBanners() {
   const reportOf = (i: Intervention) => reports?.find((r) => r.intervention_id === i.id)
   const corrections = (list ?? []).filter((i) => { const r = reportOf(i); return r && !r.submitted_at && r.correction_note && i.status !== 'termine' })
   const fresh = (list ?? []).filter((i) => ['a_planifier', 'planifie'].includes(i.status) && !reportOf(i)?.correction_note && !reportOf(i)?.submitted_at)
-  if (!corrections.length && !fresh.length) return null
+  const works = (list ?? []).filter((i) => ['a_planifier', 'planifie', 'en_cours', 'en_attente'].includes(i.status) && reportOf(i)?.validated_at)
+  if (!corrections.length && !fresh.length && !works.length) return null
   const row = (i: Intervention, extra?: string) => {
     const site = sites?.find((s) => s.id === i.site_id)
     return (
@@ -93,6 +94,18 @@ export function FieldBanners() {
             <div className="text-lg font-semibold">{corrections.length > 1 ? `${corrections.length} relevés à corriger` : 'Correction demandée par le bureau'}</div>
           </div>
           <ul className="divide-y divide-amber-200">{corrections.map((i) => row(i, reportOf(i)?.correction_note ?? undefined))}</ul>
+        </div>
+      )}
+      {!!works.length && (
+        <div className="overflow-hidden rounded-2xl border-2 border-emerald-500 bg-white shadow-sm">
+          <div className="flex items-center gap-3 bg-emerald-600 px-5 py-3 text-white">
+            <Wrench className="size-6" />
+            <div>
+              <div className="text-lg font-semibold">{works.length > 1 ? `${works.length} inspections validées : travaux à réaliser` : 'Inspection validée : travaux à réaliser'}</div>
+              <div className="text-sm text-white/85">Le Co-Gérant a validé votre relevé. Le matériel prévu est indiqué dans l’intervention.</div>
+            </div>
+          </div>
+          <ul className="divide-y">{works.map((i) => row(i))}</ul>
         </div>
       )}
       {!!fresh.length && (

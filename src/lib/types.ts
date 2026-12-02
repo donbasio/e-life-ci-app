@@ -328,6 +328,7 @@ export interface Intervention {
   planned_end: string | null
   assignees: string[]
   access_notes: string | null
+  contractor_cost: number | null
   completed_at: string | null
   created_by: string | null
   created_at: string
@@ -386,4 +387,6 @@ export interface InspectionReport {
   validated_by: string | null
   correction_note: string | null
   correction_at: string | null
+  labor_cost: number | null
+  labor_notes: string | null
 }

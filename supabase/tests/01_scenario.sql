@@ -374,15 +374,20 @@ end $$;
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
 select inspection_request_correction(:'insp_id', 'Préciser le calibre du différentiel');
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
-update inspection_reports set submitted_at = now() where intervention_id = :'insp_id';
+update inspection_reports set submitted_at = now(), labor_cost = 85000 where intervention_id = :'insp_id';
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
 select inspection_validate(:'insp_id');
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
 do $$ begin
-  if (select status from interventions) <> 'termine' or (select validated_at from inspection_reports) is null then raise exception 'ECHEC: validation'; end if;
+  if (select status from interventions) <> 'a_planifier' or (select validated_at from inspection_reports) is null then raise exception 'ECHEC: validation (statut %)', (select status from interventions); end if;
+  if (select priority from interventions) <> 'urgente' then raise exception 'ECHEC: danger non répercuté'; end if;
+  if (select contractor_cost from interventions) <> 85000 then raise exception 'ECHEC: coût électricien'; end if;
+  if not exists (select 1 from intervention_materials where label = 'Différentiel 2P 40 A 30 mA type A') then raise exception 'ECHEC: matériel du relevé %', (select string_agg(label, ' / ') from intervention_materials); end if;
   begin insert into inspection_items (intervention_id, category) values ((select id from interventions), 'prise');
     raise exception 'ECHEC: ajout après validation';
   exception when insufficient_privilege then null; end;
+  update interventions set status = 'termine';     -- travaux réalisés par l'électricien
+  if (select status from interventions) <> 'termine' then raise exception 'ECHEC: clôture des travaux par l''électricien'; end if;
 end $$;
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
 do $$ begin

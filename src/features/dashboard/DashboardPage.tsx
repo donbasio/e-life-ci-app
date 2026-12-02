@@ -5,7 +5,7 @@ import { formatDate, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { nameOf, useKpis, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { entries, PLATFORM_COLORS, PLATFORM_LABELS, RENEWAL_LABELS, SITE_STATUS } from '@/lib/labels'
+import { entries, PLATFORM_COLORS, PLATFORM_LABELS, RENEWAL_LABELS, SITE_STATUS_CHOICES } from '@/lib/labels'
 import type { Platform, Renewal } from '@/lib/types'
 import { PageHeader } from '@/components/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -37,7 +37,7 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader title={`Bonjour${profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}`} description={`Supervision E-LIFE Côte d’Ivoire · ${month}`} />
+      <PageHeader title={`Bonjour${profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}`} description={`Tableau de bord E-LIFE Côte d’Ivoire · ${month}`} />
       <PendingValidationBanner />
       {can('billing.access') && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -58,7 +58,7 @@ export function DashboardPage() {
               </div>
             ))}
             <div className="flex flex-wrap gap-2 border-t pt-3">
-              {entries(SITE_STATUS).map(([st, m]) => <Badge key={st} variant={m.variant}>{m.label} · {k?.sites_by_status?.[st] ?? 0}</Badge>)}
+              {SITE_STATUS_CHOICES.map(([st, m]) => <Badge key={st} variant={m.variant}>{m.label} · {(k?.sites_by_status?.[st] ?? 0) + (st === 'service' ? k?.sites_by_status?.maintenance ?? 0 : 0)}</Badge>)}
             </div>
           </CardContent>
         </Card>

@@ -1,8 +1,7 @@
 import * as React from 'react'
-import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { AlertTriangle, Camera, CheckCircle2, ClipboardCheck, Hourglass, ImageOff, Loader2, Minus, PackagePlus, Pencil, Plus, Send, Trash2, Undo2, Wrench, Zap } from 'lucide-react'
-import { formatDateTime } from '@/lib/format'
+import { AlertTriangle, Camera, CheckCircle2, ClipboardCheck, Hourglass, ImageOff, Loader2, Minus, Pencil, Plus, Send, Trash2, Undo2, Zap } from 'lucide-react'
+import { formatDateTime, formatFCFA } from '@/lib/format'
 import { rpc, sb, unwrap } from '@/lib/supabase'
 import { nameOf, useInvalidate, useProfiles } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -159,11 +158,11 @@ function ItemDialog({ interventionId, item, onClose }: { interventionId: string;
 /**
  * Relevé d'inspection électrique d'une intervention.
  * mode « terrain » : l'électricien saisit puis envoie le relevé (ensuite verrouillé pour lui).
- * mode « bureau » : lecture / correction, conversion en matériel ou en intervention de travaux.
+ * mode « bureau » : lecture / correction ; le Co-Gérant valide l'inspection et choisit la suite
+ * (travaux à planifier, travaux planifiés, ou clôture si rien à faire).
  */
 export function InspectionPanel({ intervention, mode }: { intervention: Intervention; mode: 'terrain' | 'bureau' }) {
   const invalidate = useInvalidate()
-  const navigate = useNavigate()
   const { profile } = useAuth()
   const { data: profiles } = useProfiles()
   const { data: items } = useInspectionItems(intervention.id)
@@ -172,8 +171,14 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
   const [zoom, setZoom] = React.useState<string | null>(null)
   const [overall, setOverall] = React.useState<InspectionOverall | ''>('')
   const [observations, setObservations] = React.useState('')
+  const [laborCost, setLaborCost] = React.useState('')
+  const [laborNotes, setLaborNotes] = React.useState('')
   const [busy, setBusy] = React.useState(false)
-  React.useEffect(() => { setOverall(report?.overall ?? ''); setObservations(report?.observations ?? '') }, [report])
+  const [validating, setValidating] = React.useState<{ next: 'a_planifier' | 'planifie' | 'termine'; date: string } | null>(null)
+  React.useEffect(() => {
+    setOverall(report?.overall ?? ''); setObservations(report?.observations ?? '')
+    setLaborCost(report?.labor_cost != null ? String(report.labor_cost) : ''); setLaborNotes(report?.labor_notes ?? '')
+  }, [report])
   const submitted = !!report?.submitted_at
   const validated = !!report?.validated_at
   // l'électricien peut corriger son relevé tant que le Co-Gérant ne l'a pas validé
@@ -189,12 +194,15 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
   async function saveReport(send: boolean) {
     if (send) {
       if (!overall) return toast.error('Indiquez l’état général de l’installation avant d’envoyer.')
+      if (overall !== 'conforme' && !laborCost.trim()) return toast.error('Indiquez le coût de votre prestation pour les travaux avant d’envoyer.')
       if (!confirm(`Envoyer le relevé (${items?.length ?? 0} point(s)) au Co-Gérant pour validation ? Vous pourrez encore le corriger tant qu’il n’est pas validé.`)) return
     }
     setBusy(true)
     try {
       unwrap(await sb.from('inspection_reports').upsert({
         intervention_id: intervention.id, overall: overall || null, observations: observations.trim() || null,
+        labor_cost: laborCost.trim() ? Math.round(Number(laborCost.replace(/[\s ]/g, '').replace(',', '.'))) || 0 : null,
+        labor_notes: laborNotes.trim() || null,
         ...(send ? { submitted_at: new Date().toISOString() } : {})
       }))
       await invalidate('inspection-report', 'interventions', 'intervention', 'notes')
@@ -205,14 +213,19 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
       setBusy(false)
     }
   }
-  async function validate() {
-    if (!confirm('Valider ce relevé d’inspection ? L’intervention sera terminée et le relevé verrouillé pour l’électricien.')) return
+  function openValidation() {
+    setValidating({ next: report?.overall === 'conforme' && !toDo.length ? 'termine' : 'a_planifier', date: '' })
+  }
+  async function validate(e: React.FormEvent) {
+    e.preventDefault()
+    if (!validating) return
     setBusy(true)
     try {
-      await rpc('inspection_validate', { p_intervention: intervention.id })
-      await invalidate('inspection-report', 'interventions', 'intervention', 'notes')
-      toast.success('Relevé validé')
-    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+      await rpc('inspection_validate', { p_intervention: intervention.id, p_next: validating.next, p_start: validating.next === 'planifie' ? validating.date : null })
+      await invalidate('inspection-report', 'interventions', 'intervention', 'notes', 'materials')
+      toast.success(validating.next === 'termine' ? 'Inspection validée, intervention clôturée' : 'Inspection validée : matériel ajouté, travaux ' + (validating.next === 'planifie' ? 'planifiés' : 'à planifier'))
+      setValidating(null)
+    } catch (err) { toast.error((err as Error).message) } finally { setBusy(false) }
   }
   async function askCorrection(e: React.FormEvent) {
     e.preventDefault()
@@ -224,34 +237,6 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
       setCorrection(null)
     } catch (err) { toast.error((err as Error).message) } finally { setBusy(false) }
   }
-  async function toMaterials(targetId: string) {
-    const rows = toDo.map((i, n) => ({ intervention_id: targetId, label: itemLabel(i), quantity: i.quantity, unit: 'u', position: 100 + n, notes: i.location ? `Emplacement : ${i.location}` : null }))
-    if (!rows.length) return toast.error('Aucun élément « à remplacer » ou « à créer » dans le relevé.')
-    unwrap(await sb.from('intervention_materials').insert(rows))
-    await invalidate('materials')
-  }
-  async function addToThis() {
-    try { await toMaterials(intervention.id); toast.success(`${toDo.length} article(s) ajouté(s) au matériel nécessaire`) } catch (e) { toast.error((e as Error).message) }
-  }
-  async function createWorks() {
-    if (!confirm('Créer une intervention de travaux (dépannage) pour ce site avec le matériel du relevé ?')) return
-    try {
-      const danger = (items ?? []).some((i) => i.urgency === 'danger') || report?.overall === 'danger'
-      const created = unwrap<{ id: string }>(await sb.from('interventions').insert({
-        site_id: intervention.site_id, type: 'depannage', status: 'a_planifier', priority: danger ? 'urgente' : 'haute',
-        title: `Travaux électriques suite à l’inspection ${intervention.number}`,
-        description: toDo.map((i) => `• ${INSPECTION_ACTION_LABELS[i.action]} : ${itemLabel(i)} × ${i.quantity}${i.location ? ` (${i.location})` : ''}`).join('\n'),
-        requested_by: `Inspection ${intervention.number}`
-      }).select('id').single())
-      await toMaterials(created.id)
-      await invalidate('interventions')
-      toast.success('Intervention de travaux créée')
-      navigate(`/interventions/${created.id}`)
-    } catch (e) {
-      toast.error((e as Error).message)
-    }
-  }
-
   const grouped = entries(INSPECTION_CATEGORY_LABELS).map(([k, l]) => ({ k, l, list: (items ?? []).filter((i) => i.category === k) })).filter((g) => g.list.length)
   return (
     <Card>
@@ -263,7 +248,7 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
         {validated && (
           <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
             <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
-            <div><b>Relevé validé</b> le {formatDateTime(report!.validated_at)} par {nameOf(profiles, report!.validated_by)}.</div>
+            <div><b>Inspection validée</b> le {formatDateTime(report!.validated_at)} par {nameOf(profiles, report!.validated_by)}.{intervention.status !== 'termine' && <> Prochaine étape : <b>les travaux</b> ({intervention.status === 'planifie' ? 'planifiés' : intervention.status === 'en_cours' ? 'en cours' : 'à planifier'}).</>}</div>
           </div>
         )}
         {submitted && !validated && (
@@ -274,7 +259,7 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
               {mode === 'terrain' && <div className="mt-0.5">Vous pouvez encore corriger le relevé : vos modifications sont signalées au bureau.</div>}
               {mode === 'bureau' && isAdmin && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy} onClick={() => void validate()}><CheckCircle2 /> Valider le relevé</Button>
+                  <Button size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy} onClick={openValidation}><CheckCircle2 /> Valider l’inspection</Button>
                   <Button size="sm" variant="outline" disabled={busy} onClick={() => setCorrection('')}><Undo2 /> Demander une correction</Button>
                 </div>
               )}
@@ -324,6 +309,12 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
             <>
               <Chips value={overall} options={['conforme', 'travaux_a_prevoir', 'danger'] as InspectionOverall[]} format={(v) => INSPECTION_OVERALL[v].label} onChange={(v) => setOverall(v as InspectionOverall | '')} />
               <Textarea rows={3} value={observations} onChange={(e) => setObservations(e.target.value)} placeholder="Observations générales : état du tableau, mise à la terre, conseils au client…" />
+              <div className="grid gap-3 rounded-lg border bg-background p-3 sm:grid-cols-[220px_1fr]">
+                <Field label={mode === 'terrain' ? 'Coût de ma prestation (FCFA)' : 'Coût de l’électricien (FCFA)'} hint="Main-d’œuvre pour réaliser les travaux relevés">
+                  <Input inputMode="numeric" value={laborCost} onChange={(e) => setLaborCost(e.target.value.replace(/[^\d\s]/g, ''))} placeholder="Ex. 85 000" />
+                </Field>
+                <Field label="Détail du coût"><Input value={laborNotes} onChange={(e) => setLaborNotes(e.target.value)} placeholder="Ex. remplacement 2 différentiels + création 2 alimentations caméras" /></Field>
+              </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" disabled={busy} onClick={() => void saveReport(false)}>{submitted ? 'Enregistrer les corrections' : 'Enregistrer'}</Button>
                 {mode === 'terrain' && !submitted && <Button variant="brand" disabled={busy} onClick={() => void saveReport(true)}>{busy ? <Loader2 className="animate-spin" /> : <Send />} {report?.correction_note ? 'Renvoyer le relevé corrigé' : 'Envoyer le relevé pour validation'}</Button>}
@@ -333,19 +324,32 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
             <div className="space-y-2">
               {report?.overall && <StatusBadge map={INSPECTION_OVERALL} value={report.overall} />}
               <p className="whitespace-pre-wrap text-sm">{report?.observations || <span className="text-muted-foreground">Aucune observation.</span>}</p>
-              {mode === 'terrain' && <p className="text-xs text-muted-foreground">Relevé validé : pour une correction, ajoutez une note ou contactez le bureau.</p>}
+              {report?.labor_cost != null && <p className="text-sm"><span className="text-muted-foreground">{mode === 'terrain' ? 'Coût de ma prestation' : 'Coût de l’électricien'} :</span> <b>{formatFCFA(report.labor_cost)}</b>{report.labor_notes && <span className="text-muted-foreground"> — {report.labor_notes}</span>}</p>}
+              {mode === 'terrain' && <p className="text-xs text-muted-foreground">Inspection validée : pour une correction, ajoutez une note ou contactez le bureau.</p>}
             </div>
           )}
         </div>
 
-        {mode === 'bureau' && toDo.length > 0 && profile?.role !== 'electricien' && (
-          <div className="flex flex-wrap gap-2 border-t pt-4">
-            <Button variant="outline" onClick={() => void addToThis()}><PackagePlus /> Ajouter au matériel nécessaire</Button>
-            <Button onClick={() => void createWorks()}><Wrench /> Créer l’intervention de travaux</Button>
-          </div>
-        )}
       </CardContent>
       <ItemDialog interventionId={intervention.id} item={editing} onClose={() => setEditing(undefined)} />
+      <Dialog open={!!validating} onOpenChange={(o) => !o && setValidating(null)}>
+        <DialogContent className="max-w-md">
+          <form onSubmit={validate} className="space-y-4">
+            <DialogHeader><DialogTitle>Valider l’inspection</DialogTitle></DialogHeader>
+            <p className="text-sm text-muted-foreground">Le relevé sera verrouillé pour l’électricien{toDo.length ? `, et ${toDo.length} article(s) seront ajoutés au matériel nécessaire` : ''}{report?.labor_cost != null ? `. Coût de l’électricien retenu : ${formatFCFA(report.labor_cost)}` : ''}. Quelle est la suite ?</p>
+            <div className="space-y-2">
+              {([['a_planifier', 'Travaux à planifier', 'Vous fixerez la date plus tard'], ['planifie', 'Travaux planifiés', 'Fixer la date maintenant'], ['termine', 'Aucun travaux : clôturer', 'Installation conforme, rien à faire']] as const).map(([k, l, h]) => (
+                <label key={k} className={cn('flex cursor-pointer items-start gap-3 rounded-lg border p-3', validating?.next === k && 'border-primary bg-primary/5')}>
+                  <input type="radio" name="next" className="mt-1" checked={validating?.next === k} onChange={() => setValidating((v) => v && { ...v, next: k })} />
+                  <span><span className="font-medium">{l}</span><br /><span className="text-xs text-muted-foreground">{h}</span></span>
+                </label>
+              ))}
+            </div>
+            {validating?.next === 'planifie' && <Field label="Date des travaux *"><Input type="date" required value={validating.date} onChange={(e) => setValidating((v) => v && { ...v, date: e.target.value })} /></Field>}
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setValidating(null)}>Annuler</Button><Button type="submit" disabled={busy} className="bg-emerald-600 text-white hover:bg-emerald-700">{busy && <Loader2 className="animate-spin" />} Valider</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={correction !== null} onOpenChange={(o) => !o && setCorrection(null)}>
         <DialogContent className="max-w-md">
           <form onSubmit={askCorrection} className="space-y-4">

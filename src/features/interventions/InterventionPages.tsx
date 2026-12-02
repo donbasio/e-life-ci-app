@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import {
   ArrowLeft, CalendarDays, ClipboardList, HardHat, ListChecks, MapPin, MessageSquare, Package, Pencil, Plus, Search, Send, Trash2, Users
 } from 'lucide-react'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { nameOf, useCatalog, useClients, useInvalidate, useProfiles, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -207,14 +207,15 @@ export function InterventionDialog({ open, intervention, defaultSiteId, onClose 
   const { data: sites } = useSites()
   const { data: clients } = useClients()
   const { data: profiles } = useProfiles()
-  const blank = { site_id: defaultSiteId ?? '', type: 'installation' as InterventionType, priority: 'normale' as InterventionPriority, title: '', description: '', requested_by: '', planned_start: '', planned_end: '', assignees: [] as string[], access_notes: '' }
+  const blank = { site_id: defaultSiteId ?? '', type: 'installation' as InterventionType, priority: 'normale' as InterventionPriority, title: '', description: '', requested_by: '', planned_start: '', planned_end: '', assignees: [] as string[], access_notes: '', contractor_cost: '' }
   const [f, setF] = React.useState(blank)
   React.useEffect(() => {
     if (!open) return
     setF(intervention ? {
       site_id: intervention.site_id, type: intervention.type, priority: intervention.priority, title: intervention.title, description: intervention.description ?? '',
       requested_by: intervention.requested_by ?? '', planned_start: intervention.planned_start ?? '', planned_end: intervention.planned_end ?? '',
-      assignees: intervention.assignees, access_notes: intervention.access_notes ?? ''
+      assignees: intervention.assignees, access_notes: intervention.access_notes ?? '',
+      contractor_cost: intervention.contractor_cost != null ? String(intervention.contractor_cost) : ''
     } : blank)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, intervention])
@@ -225,6 +226,7 @@ export function InterventionDialog({ open, intervention, defaultSiteId, onClose 
       const row = {
         site_id: f.site_id, type: f.type, priority: f.priority, title: f.title.trim(), description: nul(f.description), requested_by: nul(f.requested_by),
         planned_start: f.planned_start || null, planned_end: f.planned_end || f.planned_start || null, assignees: f.assignees, access_notes: nul(f.access_notes),
+        contractor_cost: f.contractor_cost.trim() ? Math.round(Number(f.contractor_cost.replace(/\s/g, ''))) || 0 : null,
         ...(intervention ? {} : { status: f.planned_start ? 'planifie' : 'a_planifier' })
       }
       let id = intervention?.id
@@ -271,6 +273,10 @@ export function InterventionDialog({ open, intervention, defaultSiteId, onClose 
                 })}
               </div>
             </Field>
+            <Field label="Coût du prestataire (FCFA)" hint="Électricien freelance : montant convenu pour cette intervention">
+              <Input inputMode="numeric" value={f.contractor_cost} onChange={(e) => set({ contractor_cost: e.target.value.replace(/[^\d\s]/g, '') })} placeholder="Ex. 85 000" />
+            </Field>
+            <div />
             <Field label="Accès au site, horaires, contact sur place" className="sm:col-span-2"><Textarea rows={2} value={f.access_notes} onChange={(e) => set({ access_notes: e.target.value })} /></Field>
           </div>
           <DialogFooter><Button type="button" variant="outline" onClick={() => onClose()}>Annuler</Button><Button type="submit">Enregistrer</Button></DialogFooter>
@@ -338,6 +344,7 @@ export function InterventionPage() {
               <InfoRow label="Client">{site ? <Link className="hover:underline" to={`/clients/${site.client_id}`}>{nameOf(clients, site.client_id)}</Link> : '—'}</InfoRow>
               <InfoRow label="Adresse">{[site?.address, site?.city].filter(Boolean).join(', ') || '—'}</InfoRow>
               <InfoRow label="Prévu">{dateRange(i)}</InfoRow>
+              {i.contractor_cost != null && <InfoRow label="Coût électricien (prestataire)"><b>{formatFCFA(i.contractor_cost)}</b></InfoRow>}
               <InfoRow label="Demandé par">{i.requested_by ?? '—'} <span className="text-xs text-muted-foreground">le {formatDate(i.requested_at)}</span></InfoRow>
               {i.completed_at && <InfoRow label="Terminé le">{formatDateTime(i.completed_at)}</InfoRow>}
               <InfoRow label="Créée par">{nameOf(profiles, i.created_by)}</InfoRow>

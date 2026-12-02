@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ArrowLeft, CalendarDays, ChevronRight, ClipboardList, HardHat, MapPin, Navigation, Pause, Phone, Play, User } from 'lucide-react'
+import { ArrowLeft, CalendarDays, CheckCircle2, ChevronRight, ClipboardList, HardHat, MapPin, Navigation, Pause, Phone, Play, User } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
-import { formatDate } from '@/lib/format'
+import { formatDate, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { nameOf, useClients, useInvalidate, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/StatusBadge'
 import { NotesPanel } from '../interventions/InterventionPages'
 import { InspectionPanel } from './InspectionPanel'
+import { useInspectionReport } from '@/lib/inspections'
 import { FieldBanners } from './Banners'
 
 const OPEN: InterventionStatus[] = ['a_planifier', 'planifie', 'en_cours', 'en_attente']
@@ -78,12 +79,16 @@ export function MyInterventionPage() {
   const { data: sites } = useSites()
   const { data: clients } = useClients()
   const { data: mats } = useMaterials(id)
+  const { data: report } = useInspectionReport(id)
   const site = sites?.find((s) => s.id === i?.site_id)
   const { data: contacts } = useQuery({
     queryKey: ['contacts', site?.client_id], enabled: !!site,
     queryFn: async () => unwrap<Contact[]>(await sb.from('client_contacts').select('*').eq('client_id', site!.client_id))
   })
   if (!i) return null
+  // inspection validée par le Co-Gérant : place aux travaux
+  const worksPhase = !!report?.validated_at
+  const awaiting = !!report?.submitted_at && !report?.validated_at
   const client = clients?.find((c) => c.id === site?.client_id)
   const address = [site?.address, site?.city].filter(Boolean).join(', ')
 
@@ -91,7 +96,7 @@ export function MyInterventionPage() {
     try {
       unwrap(await sb.from('interventions').update({ status }).eq('id', id))
       await invalidate('interventions', 'intervention', 'notes')
-      toast.success(status === 'en_cours' ? 'Intervention démarrée' : 'Statut mis à jour')
+      toast.success(status === 'en_cours' ? 'Intervention démarrée' : status === 'termine' ? 'Travaux terminés. Merci !' : 'Statut mis à jour')
     } catch (e) {
       toast.error((e as Error).message)
     }
@@ -103,9 +108,11 @@ export function MyInterventionPage() {
       <PageHeader
         title={i.title}
         description={<span className="inline-flex flex-wrap items-center gap-2"><span className="font-mono text-xs">{i.number}</span> · {INTERVENTION_TYPE_LABELS[i.type]} · <StatusBadge map={INTERVENTION_STATUS} value={i.status} /></span>}
-        actions={i.status !== 'termine' && i.status !== 'annule' && <>
-          {i.status !== 'en_cours' && <Button variant="brand" onClick={() => void setStatus('en_cours')}><Play /> Je suis sur place</Button>}
+        actions={awaiting ? <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-sm font-medium text-sky-900">En attente de validation par le Co-Gérant</span>
+          : i.status !== 'termine' && i.status !== 'annule' && <>
+          {i.status !== 'en_cours' && <Button variant="brand" onClick={() => void setStatus('en_cours')}><Play /> {worksPhase ? 'Je commence les travaux' : 'Je suis sur place'}</Button>}
           {i.status === 'en_cours' && <Button variant="outline" onClick={() => void setStatus('en_attente')}><Pause /> Mettre en attente</Button>}
+          {worksPhase && i.status === 'en_cours' && <Button className="bg-emerald-600 text-white hover:bg-emerald-700" onClick={() => { if (confirm('Confirmer que les travaux sont terminés ?')) void setStatus('termine') }}><CheckCircle2 /> Travaux terminés</Button>}
         </>}
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -121,6 +128,7 @@ export function MyInterventionPage() {
               {address && <div>{address}</div>}
               {address && <Button asChild variant="outline" size="sm"><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`} target="_blank" rel="noreferrer"><Navigation /> Itinéraire</a></Button>}
               <div className="text-muted-foreground"><CalendarDays className="mr-1 inline size-4" />{when(i)}</div>
+              {i.contractor_cost != null && <div className="rounded-lg border bg-muted/40 p-2">Montant convenu pour l’intervention : <b>{formatFCFA(i.contractor_cost)}</b></div>}
               {i.access_notes && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-900"><b>Accès :</b> <span className="whitespace-pre-wrap">{i.access_notes}</span></div>}
             </CardContent>
           </Card>

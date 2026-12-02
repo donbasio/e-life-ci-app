@@ -7,8 +7,8 @@ import { formatDate, formatFCFA } from '@/lib/format'
 import { sb, unwrap } from '@/lib/supabase'
 import { nameOf, useClients, useInvalidate, useSites } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
-import { entries, INSTALLATION_LABELS, PLATFORM_LABELS, QUOTE_STATUS, solutionsLabel, QUOTE_TYPE_LABELS, RENEWAL_LABELS, SITE_STATUS } from '@/lib/labels'
-import type { InstallationType, Platform, Quote, Renewal, RenewalKind, Site, SiteStatus } from '@/lib/types'
+import { entries, INSTALLATION_LABELS, PLATFORM_LABELS, QUOTE_STATUS, solutionsLabel, QUOTE_TYPE_LABELS, RENEWAL_LABELS, SITE_STATUS, SITE_STATUS_CHOICES, INVOICE_STATUS, PAYMENT_STATUS } from '@/lib/labels'
+import type { InstallationType, Invoice, Platform, Quote, Renewal, RenewalKind, Site, SiteStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { EmptyState, PageHeader } from '@/components/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -46,7 +46,7 @@ export function SitesPage() {
       <PageHeader title="Sites & installations" description="Villas, appartements, bureaux et immeubles équipés ou en projet." actions={<Button onClick={() => setCreating(true)}><Plus /> Nouveau site</Button>} />
       <div className="mb-4 flex flex-col gap-2">
         <FilterBar<Platform | 'tous'> value={platform} onChange={setPlatform} options={[['tous', 'Toutes solutions'], ...entries(PLATFORM_LABELS)]} />
-        <FilterBar<SiteStatus | 'actifs' | 'tous'> value={status} onChange={setStatus} options={[['actifs', 'Actifs'], ...entries(SITE_STATUS).map(([k, m]) => [k, m.label] as [SiteStatus, string]), ['tous', 'Tous']]} />
+        <FilterBar<SiteStatus | 'actifs' | 'tous'> value={status} onChange={setStatus} options={[['actifs', 'Actifs'], ...SITE_STATUS_CHOICES.map(([k, m]) => [k, m.label] as [SiteStatus, string]), ['tous', 'Tous']]} />
       </div>
       <Card className="overflow-hidden">
         {!isLoading && !list?.length ? <div className="p-6"><EmptyState icon={MapPin} title="Aucun site" /></div> : (
@@ -127,9 +127,9 @@ export function SiteDialog({ open, site, defaultClientId, onClose }: { open: boo
             <Field label="Adresse"><Input value={f.address} onChange={(e) => set({ address: e.target.value })} /></Field>
             <Field label="Ville"><Input value={f.city} onChange={(e) => set({ city: e.target.value })} /></Field>
             <Field label="Solutions installées (plusieurs choix possibles)" className="sm:col-span-2"><SolutionsPicker value={f.solutions} onChange={(solutions) => set({ solutions })} /></Field>
-            <Field label="Statut"><NativeSelect value={f.status} onChange={(e) => set({ status: e.target.value as SiteStatus })}>{entries(SITE_STATUS).map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</NativeSelect></Field>
+            <Field label="Statut"><NativeSelect value={f.status} onChange={(e) => set({ status: e.target.value as SiteStatus })}>{SITE_STATUS_CHOICES.map(([k, m]) => <option key={k} value={k}>{m.label}</option>)}</NativeSelect></Field>
             <Field label="Date de mise en service"><Input type="date" value={f.commissioned_at} onChange={(e) => set({ commissioned_at: e.target.value })} /></Field>
-            <Field label="Fin du contrat de maintenance"><Input type="date" value={f.maintenance_until} onChange={(e) => set({ maintenance_until: e.target.value })} /></Field>
+            <p className="self-end pb-2 text-xs text-muted-foreground">Contrat de maintenance, Nabu Casa, DNS… : dans « Échéances & renouvellements » de la fiche du site.</p>
             <Field label="Notes" className="sm:col-span-2"><Textarea rows={3} value={f.notes} onChange={(e) => set({ notes: e.target.value })} /></Field>
           </div>
           <DialogFooter className="gap-2">
@@ -160,7 +160,13 @@ export function SitePage() {
     queryKey: ['site-quotes', id], enabled: can('billing.access'),
     queryFn: async () => unwrap<Quote[]>(await sb.from('quotes').select('*').eq('site_id', id).order('created_at', { ascending: false }))
   })
+  const { data: invoices } = useQuery({
+    queryKey: ['site-invoices', id], enabled: can('billing.access'),
+    queryFn: async () => unwrap<Invoice[]>(await sb.from('invoices').select('*').eq('site_id', id).order('created_at', { ascending: false }))
+  })
   if (!site) return null
+  // contrat de maintenance : prochaine échéance « maintenance » non renouvelée (sinon la dernière)
+  const maintenance = renewals?.filter((r) => r.kind === 'maintenance').sort((a, b) => Number(a.done) - Number(b.done) || b.due_date.localeCompare(a.due_date))[0]
 
   async function toggleDone(r: Renewal) {
     unwrap(await sb.from('site_renewals').update({ done: !r.done }).eq('id', r.id))
@@ -209,7 +215,7 @@ export function SitePage() {
                   <InfoRow label="Type">{INSTALLATION_LABELS[site.installation_type]}</InfoRow>
                   <InfoRow label={site.solutions?.length > 1 ? 'Solutions' : 'Solution'}>{solutionsLabel(site)}</InfoRow>
                   <InfoRow label="Mise en service">{formatDate(site.commissioned_at)}</InfoRow>
-                  <InfoRow label="Contrat de maintenance">{site.maintenance_until ? `jusqu’au ${formatDate(site.maintenance_until)}` : '—'}</InfoRow>
+                  <InfoRow label="Contrat de maintenance">{maintenance ? `jusqu’au ${formatDate(maintenance.due_date)}` : <span className="text-muted-foreground">aucun (à ajouter dans les échéances)</span>}</InfoRow>
                 </dl>
                 {site.notes && <p className="mt-3 whitespace-pre-line text-sm text-muted-foreground">{site.notes}</p>}
               </CardContent>
@@ -252,7 +258,8 @@ export function SitePage() {
                 <TableHeader><TableRow><TableHead>Document</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Montant TTC</TableHead><TableHead>Statut</TableHead></TableRow></TableHeader>
                 <TableBody>
                   {quotes?.map((q) => <TableRow key={q.id}><TableCell><Link className="font-medium hover:underline" to={`/devis/${q.id}`}>{QUOTE_TYPE_LABELS[q.doc_type]} {q.number}</Link><div className="text-xs text-muted-foreground">{q.title}</div></TableCell><TableCell>{formatDate(q.issue_date)}</TableCell><TableCell className="text-right tabular-nums">{formatFCFA(q.total_ttc)}</TableCell><TableCell><StatusBadge map={QUOTE_STATUS} value={q.status} /></TableCell></TableRow>)}
-                  {!quotes?.length && <TableRow><TableCell colSpan={4} className="py-6 text-center text-muted-foreground">Aucun devis pour ce site.</TableCell></TableRow>}
+                  {invoices?.map((v) => <TableRow key={v.id}><TableCell><Link className="font-medium hover:underline" to={`/factures/${v.id}`}>Facture {v.number ?? '(brouillon)'}</Link><div className="text-xs text-muted-foreground">{v.title}</div></TableCell><TableCell>{formatDate(v.issue_date)}</TableCell><TableCell className="text-right tabular-nums">{formatFCFA(v.total_ttc)}</TableCell><TableCell>{v.status === 'emise' ? <StatusBadge map={PAYMENT_STATUS} value={v.payment_status} /> : <StatusBadge map={INVOICE_STATUS} value={v.status} />}</TableCell></TableRow>)}
+                  {!quotes?.length && !invoices?.length && <TableRow><TableCell colSpan={4} className="py-6 text-center text-muted-foreground">Aucun devis ni facture pour ce site.</TableCell></TableRow>}
                 </TableBody>
               </Table>
             </Card>

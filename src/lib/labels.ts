@@ -22,9 +22,11 @@ export const SITE_STATUS: Record<SiteStatus, Meta> = {
   etude: { label: 'En étude', variant: 'slate' },
   chantier: { label: 'En chantier', variant: 'warning' },
   service: { label: 'En service', variant: 'success' },
-  maintenance: { label: 'Sous contrat maintenance', variant: 'info' },
+  maintenance: { label: 'En service', variant: 'success' },   // ancien statut : le contrat est suivi dans les échéances
   archive: { label: 'Archivé', variant: 'secondary' }
 }
+/** Statuts proposés à la saisie (le contrat de maintenance se gère dans les échéances du site) */
+export const SITE_STATUS_CHOICES = (Object.entries(SITE_STATUS) as [SiteStatus, Meta][]).filter(([k]) => k !== 'maintenance')
 export const PLATFORM_LABELS: Record<Platform, string> = {
   loxone: 'Loxone', home_assistant: 'Home Assistant', tuya: 'Tuya / Smart Life', mixte: 'Domotique mixte',
   wifi: 'Couverture Wi-Fi', gsm: 'Amplification GSM / 4G', videosurveillance: 'Vidéosurveillance', autre: 'Autre'

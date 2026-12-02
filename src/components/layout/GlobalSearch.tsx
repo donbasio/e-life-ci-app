@@ -63,7 +63,7 @@ export function GlobalSearch() {
           if (e.key === 'Enter') go(data[active])
           if (e.key === 'Escape') setOpen(false)
         }}
-        placeholder="Rechercher un client, un site, une plateforme, un email, un n° de série…"
+        placeholder="Rechercher un client, un site, une solution, un email, un n° de série…"
         className="h-10 w-full rounded-lg border bg-card pl-9 pr-16 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus:border-brand focus:ring-2 focus:ring-brand/20"
       />
       <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border px-1.5 text-[10px] text-muted-foreground sm:block">Ctrl K</span>
