@@ -204,9 +204,9 @@ function MaterialsToPrepare() {
 // ============================================================================ Création / modification
 /** Personnes à qui attribuer une intervention, regroupées par métier */
 const TEAM_GROUPS: { label: string; roles: string[] }[] = [
-  { label: 'Prestataires terrain', roles: ['electricien', 'technicien_reseau'] },
+  { label: 'Prestataires', roles: ['electricien', 'technicien_reseau'] },
   { label: 'Intégrateurs', roles: ['integrateur'] },
-  { label: 'Bureau', roles: ['admin', 'commercial'] }
+  { label: 'Administration', roles: ['admin', 'commercial'] }
 ]
 
 export function InterventionDialog({ open, intervention, defaultSiteId, onClose }: { open: boolean; intervention: Intervention | null; defaultSiteId?: string; onClose(createdId?: string): void }) {
@@ -268,13 +268,14 @@ export function InterventionDialog({ open, intervention, defaultSiteId, onClose 
             <Field label="Début prévu"><Input type="date" value={f.planned_start} onChange={(e) => set({ planned_start: e.target.value })} /></Field>
             <Field label="Fin prévue"><Input type="date" min={f.planned_start || undefined} value={f.planned_end} onChange={(e) => set({ planned_end: e.target.value })} /></Field>
             <Field label="Attribuer à" className="sm:col-span-2" hint="Le prestataire choisi (électricien, technicien réseau & vidéo) verra l’intervention dans « Mes interventions » et y fera son relevé.">
-              <div className="space-y-2">
+              <div className="space-y-3">
                 {TEAM_GROUPS.map((g) => {
                   const people = team.filter((p) => g.roles.includes(p.role))
                   if (!people.length) return null
                   return (
-                    <div key={g.label} className="flex flex-wrap items-center gap-2">
-                      <span className="w-36 shrink-0 text-xs font-medium text-muted-foreground">{g.label}</span>
+                    <div key={g.label}>
+                      <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.label}</div>
+                      <div className="flex flex-wrap gap-2">
                       {people.map((p) => {
                         const on = f.assignees.includes(p.id)
                         return (
@@ -285,6 +286,7 @@ export function InterventionDialog({ open, intervention, defaultSiteId, onClose 
                           </label>
                         )
                       })}
+                      </div>
                     </div>
                   )
                 })}
