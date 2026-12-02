@@ -16,6 +16,7 @@ import { useVaultLog, VaultLogTable } from '../vault/VaultPage'
 import { useInterventions } from '@/lib/interventions'
 import { INTERVENTION_STATUS, INTERVENTION_TYPE_LABELS } from '@/lib/labels'
 import { StatusBadge } from '@/components/StatusBadge'
+import { PendingValidationBanner } from '../inspections/Banners'
 
 export function DashboardPage() {
   const { profile, can } = useAuth()
@@ -37,6 +38,7 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title={`Bonjour${profile?.full_name ? `, ${profile.full_name.split(' ')[0]}` : ''}`} description={`Supervision E-LIFE Côte d’Ivoire · ${month}`} />
+      <PendingValidationBanner />
       {can('billing.access') && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="CA facturé du mois" value={formatFCFA(k?.month_revenue)} hint="Factures émises − avoirs" icon={Receipt} />

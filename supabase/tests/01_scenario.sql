@@ -361,20 +361,37 @@ do $$ begin
 end $$;
 insert into inspection_reports (intervention_id, overall, observations, submitted_at) values (:'insp_id', 'danger', 'Différentiel HS', now());
 do $$ begin
-  if (select status from interventions) <> 'termine' then raise exception 'ECHEC: intervention non terminée'; end if;
-  if not exists (select 1 from intervention_notes where body like 'Relevé d''inspection envoyé : 2 point(s)%DANGER%') then raise exception 'ECHEC: note d''envoi'; end if;
+  if (select status from interventions) <> 'en_attente' then raise exception 'ECHEC: intervention non en attente de validation'; end if;
+  if not exists (select 1 from intervention_notes where body like 'Relevé d''inspection envoyé pour validation : 2 point(s)%DANGER%') then raise exception 'ECHEC: note d''envoi'; end if;
+  -- correction possible après envoi, tant que ce n'est pas validé
+  insert into inspection_items (intervention_id, category) values ((select id from interventions), 'prise');
+  if not exists (select 1 from intervention_notes where body like 'Relevé corrigé%') then raise exception 'ECHEC: note de correction'; end if;
+  update inspection_reports set validated_at = now();   -- tentative d'auto-validation : ignorée
+  if (select validated_at from inspection_reports) is not null then raise exception 'ECHEC: auto-validation'; end if;
+  begin perform inspection_validate((select id from interventions)); raise exception 'ECHEC: électricien valide';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select inspection_request_correction(:'insp_id', 'Préciser le calibre du différentiel');
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
+update inspection_reports set submitted_at = now() where intervention_id = :'insp_id';
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select inspection_validate(:'insp_id');
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
+do $$ begin
+  if (select status from interventions) <> 'termine' or (select validated_at from inspection_reports) is null then raise exception 'ECHEC: validation'; end if;
   begin insert into inspection_items (intervention_id, category) values ((select id from interventions), 'prise');
-    raise exception 'ECHEC: ajout après envoi';
+    raise exception 'ECHEC: ajout après validation';
   exception when insufficient_privilege then null; end;
 end $$;
 set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
 do $$ begin
-  if (select count(*) from inspection_items) <> 2 then raise exception 'ECHEC: bureau ne voit pas le relevé'; end if;
+  if (select count(*) from inspection_items) <> 3 then raise exception 'ECHEC: bureau ne voit pas le relevé'; end if;
 end $$;
 reset role;
 do $$ begin
   if exists (select 1 from audit_log where changes::text like '%data:image%') then raise exception 'ECHEC: photo dans l''audit'; end if;
-  raise notice 'OK  électricien : ses interventions seulement, statut seul, relevé d''inspection, envoi verrouillé, photo hors audit';
+  raise notice 'OK  électricien : ses interventions seulement, statut seul, relevé corrigeable jusqu''à validation, validation / correction par le Co-Gérant, photo hors audit';
 end $$;
 
 -- ===== Mot de passe temporaire : levé dès que le mot de passe est changé

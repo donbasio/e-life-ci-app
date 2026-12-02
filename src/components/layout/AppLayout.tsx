@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { GlobalSearch } from './GlobalSearch'
 import { useLiveStatuses, useSupervisionRealtime } from '@/lib/supervision'
 import { useInterventionsRealtime } from '@/lib/interventions'
+import { usePendingValidations } from '@/features/inspections/Banners'
 import { nameOf, useSites } from '@/lib/api'
 
 interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Permission }
@@ -53,6 +54,7 @@ export function AppLayout() {
   const { data: live } = useLiveStatuses()
   useSupervisionRealtime((id) => nameOf(sites, id))
   useInterventionsRealtime()
+  const pendingCount = usePendingValidations().length
   const issues = (live ?? []).filter((x) => x.state === 'alerte' || x.state === 'hors_ligne').length
 
   const sidebar = (
@@ -76,6 +78,7 @@ export function AppLayout() {
                       isActive ? 'bg-sidebar-accent font-medium text-white before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r before:bg-brand'
                         : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/60 hover:text-white')}>
                       <Icon className="size-4" />{label}
+                      {to === '/interventions' && pendingCount > 0 && <span className="ml-auto rounded-full bg-[#E86C35] px-1.5 text-[11px] font-semibold leading-5 text-white" title="Relevés à valider">{pendingCount}</span>}
                       {to === '/supervision' && issues > 0 && <span className="ml-auto rounded-full bg-[#E86C35] px-1.5 text-[11px] font-semibold leading-5 text-white">{issues}</span>}
                     </NavLink>
                   </li>

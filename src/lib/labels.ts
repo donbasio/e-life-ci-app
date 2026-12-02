@@ -11,7 +11,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Co-Gérant / Admin',
   integrateur: 'Intégrateur / Technicien domotique',
   commercial: 'Commercial / Facturation',
-  electricien: 'Électricien (inspections)'
+  electricien: 'Électricien'
 }
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = { particulier: 'Particulier', entreprise: 'Entreprise / Promoteur' }
 export const CONTACT_ROLE_LABELS: Record<ContactRole, string> = {

@@ -29,6 +29,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FilterBar, InfoRow } from '@/components/ui-kit'
 import { InspectionPanel } from '../inspections/InspectionPanel'
+import { PendingValidationBanner } from '../inspections/Banners'
 
 const nul = (v: string) => (v.trim() ? v.trim() : null)
 const ACTIVE: InterventionStatus[] = ['a_planifier', 'planifie', 'en_cours', 'en_attente']
@@ -76,6 +77,7 @@ export function InterventionsPage() {
         description="Chantiers en cours et à venir, demandes de modification des clients, matériel à préparer et notes partagées avec toute l’équipe."
         actions={<Button onClick={() => setCreating(true)}><Plus /> Nouvelle intervention</Button>}
       />
+      <PendingValidationBanner />
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <FilterBar<View> value={view} onChange={(v) => setParams({ vue: v }, { replace: true })} options={[['tableau', 'Tableau'], ['liste', 'Liste'], ['materiel', 'Matériel à préparer']]} />
         {view !== 'materiel' && <>

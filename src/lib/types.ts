@@ -382,4 +382,8 @@ export interface InspectionReport {
   observations: string | null
   submitted_at: string | null
   submitted_by: string | null
+  validated_at: string | null
+  validated_by: string | null
+  correction_note: string | null
+  correction_at: string | null
 }

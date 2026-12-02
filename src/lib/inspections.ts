@@ -32,3 +32,13 @@ export function itemLabel(i: Pick<InspectionItem, 'category' | 'poles' | 'rating
   if (i.spec) parts.push(i.spec)
   return parts.filter(Boolean).join(' ').trim() || 'Élément'
 }
+
+/** Tous les relevés visibles (bureau : tous ; électricien : les siens) — bandeaux d'accueil */
+export function useAllInspectionReports(enabled = true) {
+  return useQuery({
+    queryKey: ['inspection-report', 'tous'],
+    enabled,
+    queryFn: async () => unwrap<InspectionReport[]>(await sb.from('inspection_reports').select('*')),
+    refetchInterval: 60_000
+  })
+}

@@ -1,9 +1,9 @@
 import * as React from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Camera, ClipboardCheck, ImageOff, Loader2, Minus, PackagePlus, Pencil, Plus, Send, Trash2, Wrench, Zap } from 'lucide-react'
+import { AlertTriangle, Camera, CheckCircle2, ClipboardCheck, Hourglass, ImageOff, Loader2, Minus, PackagePlus, Pencil, Plus, Send, Trash2, Undo2, Wrench, Zap } from 'lucide-react'
 import { formatDateTime } from '@/lib/format'
-import { sb, unwrap } from '@/lib/supabase'
+import { rpc, sb, unwrap } from '@/lib/supabase'
 import { nameOf, useInvalidate, useProfiles } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { toPhotoDataUrl } from '@/lib/image'
@@ -175,7 +175,11 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
   const [busy, setBusy] = React.useState(false)
   React.useEffect(() => { setOverall(report?.overall ?? ''); setObservations(report?.observations ?? '') }, [report])
   const submitted = !!report?.submitted_at
-  const editable = mode === 'bureau' || !submitted
+  const validated = !!report?.validated_at
+  // l'électricien peut corriger son relevé tant que le Co-Gérant ne l'a pas validé
+  const editable = mode === 'bureau' || !validated
+  const isAdmin = profile?.role === 'admin'
+  const [correction, setCorrection] = React.useState<string | null>(null)
   const toDo = (items ?? []).filter((i) => i.action === 'remplacer' || i.action === 'creer')
 
   async function remove(i: InspectionItem) {
@@ -185,7 +189,7 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
   async function saveReport(send: boolean) {
     if (send) {
       if (!overall) return toast.error('Indiquez l’état général de l’installation avant d’envoyer.')
-      if (!confirm(`Envoyer le relevé (${items?.length ?? 0} point(s)) au bureau ? Vous ne pourrez plus le modifier ensuite.`)) return
+      if (!confirm(`Envoyer le relevé (${items?.length ?? 0} point(s)) au Co-Gérant pour validation ? Vous pourrez encore le corriger tant qu’il n’est pas validé.`)) return
     }
     setBusy(true)
     try {
@@ -194,12 +198,31 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
         ...(send ? { submitted_at: new Date().toISOString() } : {})
       }))
       await invalidate('inspection-report', 'interventions', 'intervention', 'notes')
-      toast.success(send ? 'Relevé envoyé au bureau. Merci !' : 'Brouillon enregistré')
+      toast.success(send ? 'Relevé envoyé pour validation. Merci !' : submitted ? 'Corrections enregistrées' : 'Brouillon enregistré')
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
       setBusy(false)
     }
+  }
+  async function validate() {
+    if (!confirm('Valider ce relevé d’inspection ? L’intervention sera terminée et le relevé verrouillé pour l’électricien.')) return
+    setBusy(true)
+    try {
+      await rpc('inspection_validate', { p_intervention: intervention.id })
+      await invalidate('inspection-report', 'interventions', 'intervention', 'notes')
+      toast.success('Relevé validé')
+    } catch (e) { toast.error((e as Error).message) } finally { setBusy(false) }
+  }
+  async function askCorrection(e: React.FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      await rpc('inspection_request_correction', { p_intervention: intervention.id, p_message: correction ?? '' })
+      await invalidate('inspection-report', 'interventions', 'intervention', 'notes')
+      toast.success('Correction demandée à l’électricien')
+      setCorrection(null)
+    } catch (err) { toast.error((err as Error).message) } finally { setBusy(false) }
   }
   async function toMaterials(targetId: string) {
     const rows = toDo.map((i, n) => ({ intervention_id: targetId, label: itemLabel(i), quantity: i.quantity, unit: 'u', position: 100 + n, notes: i.location ? `Emplacement : ${i.location}` : null }))
@@ -234,11 +257,36 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0">
         <CardTitle className="flex items-center gap-2 text-base"><Zap className="size-4 text-brand" /> Relevé d’inspection électrique</CardTitle>
-        {submitted
-          ? <span className="text-xs text-muted-foreground">Envoyé le {formatDateTime(report!.submitted_at)} par {nameOf(profiles, report!.submitted_by)}</span>
-          : editable && <Button size="sm" onClick={() => setEditing(null)}><Plus /> Ajouter un point</Button>}
+        {editable && <Button size="sm" onClick={() => setEditing(null)}><Plus /> Ajouter un point</Button>}
       </CardHeader>
       <CardContent className="space-y-5">
+        {validated && (
+          <div className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+            <CheckCircle2 className="mt-0.5 size-5 shrink-0" />
+            <div><b>Relevé validé</b> le {formatDateTime(report!.validated_at)} par {nameOf(profiles, report!.validated_by)}.</div>
+          </div>
+        )}
+        {submitted && !validated && (
+          <div className="flex items-start gap-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
+            <Hourglass className="mt-0.5 size-5 shrink-0" />
+            <div className="flex-1">
+              <b>Envoyé le {formatDateTime(report!.submitted_at)} par {nameOf(profiles, report!.submitted_by)} — en attente de validation par le Co-Gérant.</b>
+              {mode === 'terrain' && <div className="mt-0.5">Vous pouvez encore corriger le relevé : vos modifications sont signalées au bureau.</div>}
+              {mode === 'bureau' && isAdmin && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button size="sm" className="bg-emerald-600 text-white hover:bg-emerald-700" disabled={busy} onClick={() => void validate()}><CheckCircle2 /> Valider le relevé</Button>
+                  <Button size="sm" variant="outline" disabled={busy} onClick={() => setCorrection('')}><Undo2 /> Demander une correction</Button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+        {!submitted && report?.correction_note && (
+          <div className="flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 size-5 shrink-0" />
+            <div><b>Correction demandée par le bureau</b> le {formatDateTime(report.correction_at)} :<div className="mt-0.5 whitespace-pre-wrap">{report.correction_note}</div>{mode === 'terrain' && <div className="mt-1 text-xs">Corrigez le relevé puis renvoyez-le.</div>}</div>
+          </div>
+        )}
         {!items?.length && <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Aucun point relevé. Ajoutez chaque appareillage à remplacer ou à créer : disjoncteurs, différentiels, DPN, interrupteurs, prises, alimentations de caméras…</p>}
         {grouped.map((g) => (
           <div key={g.k}>
@@ -277,15 +325,15 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
               <Chips value={overall} options={['conforme', 'travaux_a_prevoir', 'danger'] as InspectionOverall[]} format={(v) => INSPECTION_OVERALL[v].label} onChange={(v) => setOverall(v as InspectionOverall | '')} />
               <Textarea rows={3} value={observations} onChange={(e) => setObservations(e.target.value)} placeholder="Observations générales : état du tableau, mise à la terre, conseils au client…" />
               <div className="flex flex-wrap gap-2">
-                <Button variant="outline" disabled={busy} onClick={() => void saveReport(false)}>Enregistrer</Button>
-                {mode === 'terrain' && <Button variant="brand" disabled={busy} onClick={() => void saveReport(true)}>{busy ? <Loader2 className="animate-spin" /> : <Send />} Envoyer le relevé au bureau</Button>}
+                <Button variant="outline" disabled={busy} onClick={() => void saveReport(false)}>{submitted ? 'Enregistrer les corrections' : 'Enregistrer'}</Button>
+                {mode === 'terrain' && !submitted && <Button variant="brand" disabled={busy} onClick={() => void saveReport(true)}>{busy ? <Loader2 className="animate-spin" /> : <Send />} {report?.correction_note ? 'Renvoyer le relevé corrigé' : 'Envoyer le relevé pour validation'}</Button>}
               </div>
             </>
           ) : (
             <div className="space-y-2">
               {report?.overall && <StatusBadge map={INSPECTION_OVERALL} value={report.overall} />}
               <p className="whitespace-pre-wrap text-sm">{report?.observations || <span className="text-muted-foreground">Aucune observation.</span>}</p>
-              {mode === 'terrain' && <p className="text-xs text-muted-foreground">Relevé envoyé : pour une correction, ajoutez une note ou contactez le bureau.</p>}
+              {mode === 'terrain' && <p className="text-xs text-muted-foreground">Relevé validé : pour une correction, ajoutez une note ou contactez le bureau.</p>}
             </div>
           )}
         </div>
@@ -298,6 +346,15 @@ export function InspectionPanel({ intervention, mode }: { intervention: Interven
         )}
       </CardContent>
       <ItemDialog interventionId={intervention.id} item={editing} onClose={() => setEditing(undefined)} />
+      <Dialog open={correction !== null} onOpenChange={(o) => !o && setCorrection(null)}>
+        <DialogContent className="max-w-md">
+          <form onSubmit={askCorrection} className="space-y-4">
+            <DialogHeader><DialogTitle>Demander une correction</DialogTitle></DialogHeader>
+            <Field label="Ce que l’électricien doit corriger *"><Textarea rows={4} required autoFocus value={correction ?? ''} onChange={(e) => setCorrection(e.target.value)} placeholder="Ex. préciser le calibre du différentiel du tableau principal, ajouter une photo…" /></Field>
+            <DialogFooter><Button type="button" variant="outline" onClick={() => setCorrection(null)}>Annuler</Button><Button type="submit" disabled={busy}>Envoyer la demande</Button></DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!zoom} onOpenChange={(o) => !o && setZoom(null)}>
         <DialogContent className="max-w-3xl p-2">{zoom && <img src={zoom} alt="" className="max-h-[80vh] w-full rounded object-contain" />}</DialogContent>
       </Dialog>

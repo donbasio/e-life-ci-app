@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/StatusBadge'
 import { NotesPanel } from '../interventions/InterventionPages'
 import { InspectionPanel } from './InspectionPanel'
+import { FieldBanners } from './Banners'
 
 const OPEN: InterventionStatus[] = ['a_planifier', 'planifie', 'en_cours', 'en_attente']
 const when = (i: Intervention) => i.planned_start ? formatDate(i.planned_start, 'EEEE d MMMM') : 'Date à confirmer'
@@ -52,6 +53,7 @@ export function MyInterventionsPage() {
   return (
     <>
       <PageHeader title={`Bonjour ${profile?.full_name?.split(' ')[0] ?? ''}`} description="Vos interventions attribuées. Ouvrez-en une pour voir l’adresse, les contacts et saisir votre relevé." />
+      <FieldBanners />
       <div className="space-y-6">
         <section>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">À faire ({open.length})</h2>

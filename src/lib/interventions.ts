@@ -53,6 +53,8 @@ export function useInterventionsRealtime() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'interventions' }, () => inv(['interventions', 'intervention']))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'intervention_materials' }, () => inv(['materials']))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'intervention_notes' }, () => inv(['notes']))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inspection_items' }, () => inv(['inspection-items']))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'inspection_reports' }, () => inv(['inspection-report']))
       .subscribe()
     return () => { void sb.removeChannel(channel) }
   }, [session, qc])
