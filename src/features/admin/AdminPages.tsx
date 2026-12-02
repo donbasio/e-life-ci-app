@@ -37,11 +37,11 @@ export function AtUsersPage() {
   const { data: users } = useAtProfiles()
   const admin = useAtAdminUsers()
   const [dialog, setDialog] = React.useState<DState>(null)
-  const [f, setF] = React.useState({ email: '', full_name: '', phone: '', role: 'integrateur' as AtRole, vault_access: false, password: '', color: COLORS[0] })
+  const [f, setF] = React.useState({ email: '', full_name: '', phone: '', role: 'integrateur' as AtRole, vault_access: false, password: '', color: COLORS[0], temporary: true })
 
   function open(s: DState) {
     const u = s && 'user' in s ? s.user : null
-    setF({ email: u?.email ?? '', full_name: u?.full_name ?? '', phone: u?.phone ?? '', role: u?.role ?? 'integrateur', vault_access: u?.vault_access ?? false, color: u?.color ?? COLORS[0], password: s?.mode === 'edit' ? '' : generatePassword() })
+    setF({ email: u?.email ?? '', full_name: u?.full_name ?? '', phone: u?.phone ?? '', role: u?.role ?? 'integrateur', vault_access: u?.vault_access ?? false, color: u?.color ?? COLORS[0], password: s?.mode === 'edit' ? '' : generatePassword(), temporary: true })
     setDialog(s)
   }
   async function submit(e: React.FormEvent) {
@@ -49,14 +49,14 @@ export function AtUsersPage() {
     if (!dialog) return
     try {
       if (dialog.mode === 'create') {
-        await admin.mutateAsync({ action: 'create', email: f.email, password: f.password, full_name: f.full_name, role: f.role, phone: f.phone || undefined, vault_access: f.vault_access })
-        toast.success('Compte créé. Transmettez le mot de passe provisoire à l’utilisateur.')
+        await admin.mutateAsync({ action: 'create', email: f.email, password: f.password, full_name: f.full_name, role: f.role, phone: f.phone || undefined, vault_access: f.vault_access, temporary: f.temporary })
+        toast.success(f.temporary ? 'Compte créé. Transmettez le mot de passe temporaire : l’utilisateur devra le changer à sa première connexion.' : 'Compte créé. Transmettez le mot de passe à l’utilisateur.')
       } else if (dialog.mode === 'edit') {
         await admin.mutateAsync({ action: 'update', user_id: dialog.user.id, full_name: f.full_name, role: f.role, phone: f.phone, color: f.color, vault_access: f.vault_access })
         toast.success('Compte mis à jour')
       } else {
-        await admin.mutateAsync({ action: 'reset_password', user_id: dialog.user.id, password: f.password })
-        toast.success('Mot de passe réinitialisé')
+        await admin.mutateAsync({ action: 'reset_password', user_id: dialog.user.id, password: f.password, temporary: f.temporary })
+        toast.success(f.temporary ? 'Mot de passe réinitialisé : l’utilisateur devra le changer à sa prochaine connexion.' : 'Mot de passe réinitialisé')
       }
       setDialog(null)
     } catch (err) {
@@ -126,7 +126,7 @@ export function AtUsersPage() {
                 <TableCell>{u.role === 'admin' ? <Badge variant="success">Accès total</Badge> : u.role === 'integrateur' ? (u.vault_access ? <Badge variant="warning">Autorisé</Badge> : <Badge variant="slate">Fermé</Badge>) : <Badge variant="secondary">Jamais</Badge>}</TableCell>
                 <TableCell>{u.phone ?? '—'}</TableCell>
                 <TableCell>{formatDate(u.created_at)}</TableCell>
-                <TableCell>{u.is_active ? <Badge variant="success">Actif</Badge> : <Badge variant="secondary">Désactivé</Badge>}</TableCell>
+                <TableCell><div className="flex flex-wrap gap-1">{u.is_active ? <Badge variant="success">Actif</Badge> : <Badge variant="secondary">Désactivé</Badge>}{u.must_change_password && <Badge variant="warning">Mot de passe à changer</Badge>}</div></TableCell>
                 <TableCell>
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild><Button size="icon" variant="ghost" className="size-8"><MoreHorizontal /></Button></DropdownMenuTrigger>
@@ -173,7 +173,13 @@ export function AtUsersPage() {
                 )}
               </>
             )}
-            {dialog?.mode !== 'edit' && <Field label="Mot de passe provisoire" hint="10 caractères minimum"><Input required minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className="font-mono" /></Field>}
+            {dialog?.mode !== 'edit' && <>
+              <Field label="Mot de passe provisoire" hint="10 caractères minimum"><Input required minLength={10} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} className="font-mono" /></Field>
+              <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <input type="checkbox" className="mt-0.5" checked={f.temporary} onChange={(e) => setF({ ...f, temporary: e.target.checked })} />
+                <span><span className="font-medium">Mot de passe temporaire</span><br /><span className="text-muted-foreground">À la première connexion, l’utilisateur devra choisir son propre mot de passe avant d’accéder à l’application.</span></span>
+              </label>
+            </>}
             <DialogFooter><Button type="button" variant="outline" onClick={() => setDialog(null)}>Annuler</Button><Button type="submit" disabled={admin.isPending}>{admin.isPending && <Loader2 className="animate-spin" />} Valider</Button></DialogFooter>
           </form>
         </DialogContent>

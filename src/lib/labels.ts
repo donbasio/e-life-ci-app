@@ -10,7 +10,8 @@ export const entries = <K extends string, V>(o: Record<K, V>) => Object.entries(
 export const ROLE_LABELS: Record<Role, string> = {
   admin: 'Co-Gérant / Admin',
   integrateur: 'Intégrateur / Technicien domotique',
-  commercial: 'Commercial / Facturation'
+  commercial: 'Commercial / Facturation',
+  electricien: 'Électricien (inspections)'
 }
 export const CLIENT_TYPE_LABELS: Record<ClientType, string> = { particulier: 'Particulier', entreprise: 'Entreprise / Promoteur' }
 export const CONTACT_ROLE_LABELS: Record<ContactRole, string> = {
@@ -84,7 +85,7 @@ export const AUDIT_ENTITY_LABELS: Record<string, string> = {
 // ---------------------------------------------------------------- Chantiers & interventions
 import type { InterventionPriority, InterventionStatus, InterventionType, MaterialStatus } from './types'
 export const INTERVENTION_TYPE_LABELS: Record<InterventionType, string> = {
-  installation: 'Nouvelle installation', modification: 'Demande de modification', maintenance: 'Maintenance', depannage: 'Dépannage', visite: 'Visite / étude'
+  inspection: 'Inspection électrique', installation: 'Nouvelle installation', modification: 'Demande de modification', maintenance: 'Maintenance', depannage: 'Dépannage', visite: 'Visite / étude'
 }
 export const INTERVENTION_STATUS: Record<InterventionStatus, Meta> = {
   a_planifier: { label: 'À planifier', variant: 'slate' },
@@ -105,4 +106,25 @@ export const MATERIAL_STATUS: Record<MaterialStatus, Meta> = {
   commande: { label: 'Commandé', variant: 'warning' },
   en_stock: { label: 'En stock', variant: 'info' },
   sur_site: { label: 'Sur site', variant: 'success' }
+}
+
+// ---------------------------------------------------------------- Inspections électriques
+import type { InspectionAction, InspectionCategory, InspectionOverall, InspectionUrgency } from './types'
+export const INSPECTION_CATEGORY_LABELS: Record<InspectionCategory, string> = {
+  disjoncteur: 'Disjoncteur', differentiel: 'Disjoncteur / interrupteur différentiel', dpn: 'DPN (phase + neutre)',
+  interrupteur: 'Interrupteur', prise: 'Prise de courant', alim_camera: 'Alimentation caméra Wi-Fi',
+  cablage: 'Câblage / ligne', tableau: 'Tableau électrique', autre: 'Autre'
+}
+export const INSPECTION_ACTION_LABELS: Record<InspectionAction, string> = {
+  remplacer: 'À remplacer', creer: 'À créer / ajouter', reparer: 'À réparer', controler: 'À contrôler'
+}
+export const INSPECTION_URGENCY: Record<InspectionUrgency, Meta> = {
+  normale: { label: 'Normale', variant: 'slate' },
+  prioritaire: { label: 'Prioritaire', variant: 'warning' },
+  danger: { label: 'Danger', variant: 'danger' }
+}
+export const INSPECTION_OVERALL: Record<InspectionOverall, Meta> = {
+  conforme: { label: 'Installation conforme', variant: 'success' },
+  travaux_a_prevoir: { label: 'Travaux à prévoir', variant: 'warning' },
+  danger: { label: 'Danger : intervention urgente', variant: 'danger' }
 }

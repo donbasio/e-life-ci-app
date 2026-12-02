@@ -46,3 +46,28 @@ export async function toAvatarDataUrl(file: File, size = 256): Promise<string> {
   ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size)
   return canvas.toDataURL('image/jpeg', 0.85)
 }
+
+/** Photo de chantier : 1280 px maximum, JPEG ~70 % (≈ 150 à 250 Ko), orientation conservée */
+export async function toPhotoDataUrl(file: File, max = 1280, quality = 0.7): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new Error('Choisissez une image (photo)')
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+    const w = Math.round(img.naturalWidth * scale)
+    const h = Math.round(img.naturalHeight * scale)
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas indisponible')
+    ctx.drawImage(img, 0, 0, w, h)
+    let out = canvas.toDataURL('image/jpeg', quality)
+    if (out.length > 440_000) out = canvas.toDataURL('image/jpeg', 0.5)
+    return out
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

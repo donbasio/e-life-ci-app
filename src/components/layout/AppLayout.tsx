@@ -21,10 +21,11 @@ interface NavItem { to: string; label: string; icon: LucideIcon; permission?: Pe
 
 const NAV: { section: string; items: NavItem[] }[] = [
   { section: 'Supervision', items: [
-    { to: '/', label: 'Tableau de bord', icon: LayoutDashboard },
-    { to: '/clients', label: 'Clients', icon: UserSquare2 },
-    { to: '/sites', label: 'Sites & installations', icon: MapPin },
-    { to: '/interventions', label: 'Chantiers & interventions', icon: HardHat },
+    { to: '/', label: 'Tableau de bord', icon: LayoutDashboard, permission: 'team.access' },
+    { to: '/mes-interventions', label: 'Mes interventions', icon: HardHat, permission: 'field.access' },
+    { to: '/clients', label: 'Clients', icon: UserSquare2, permission: 'team.access' },
+    { to: '/sites', label: 'Sites & installations', icon: MapPin, permission: 'team.access' },
+    { to: '/interventions', label: 'Chantiers & interventions', icon: HardHat, permission: 'team.access' },
     { to: '/supervision', label: 'Supervision en direct', icon: Radio, permission: 'supervision.access' },
     { to: '/coffre-fort', label: 'Coffre-fort des accès', icon: KeyRound, permission: 'vault.access' }
   ] },
@@ -32,7 +33,7 @@ const NAV: { section: string; items: NavItem[] }[] = [
     { to: '/devis', label: 'Proformas & devis', icon: FileText, permission: 'billing.access' },
     { to: '/factures', label: 'Factures', icon: Receipt, permission: 'billing.access' },
     { to: '/avoirs', label: 'Avoirs', icon: FileMinus2, permission: 'billing.access' },
-    { to: '/catalogue', label: 'Catalogue', icon: BookOpen }
+    { to: '/catalogue', label: 'Catalogue', icon: BookOpen, permission: 'team.access' }
   ] },
   { section: 'Administration', items: [
     { to: '/admin/utilisateurs', label: 'Utilisateurs', icon: Users, permission: 'admin.access' },
@@ -117,7 +118,7 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="safe-top sticky top-0 z-30 flex items-center gap-3 border-b bg-background/90 px-4 py-3 backdrop-blur lg:px-8">
           <button type="button" className="rounded-md p-2 hover:bg-accent lg:hidden" onClick={() => setOpen(true)} aria-label="Ouvrir le menu"><Menu className="size-5" /></button>
-          <GlobalSearch />
+          {can('team.access') && <GlobalSearch />}
         </header>
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1400px] px-4 py-6 lg:px-8 lg:py-8"><Outlet /></div>

@@ -62,10 +62,10 @@ export async function fetchStampForPdf(): Promise<string | null> {
 }
 
 export type UserAction =
-  | { action: 'create'; email: string; password: string; full_name: string; role: Role; phone?: string; vault_access?: boolean }
+  | { action: 'create'; email: string; password: string; full_name: string; role: Role; phone?: string; vault_access?: boolean; temporary?: boolean }
   | { action: 'update'; user_id: string; full_name?: string; role?: Role; phone?: string; color?: string; vault_access?: boolean }
   | { action: 'set_active'; user_id: string; is_active: boolean }
-  | { action: 'reset_password'; user_id: string; password: string }
+  | { action: 'reset_password'; user_id: string; password: string; temporary?: boolean }
 
 export function useAdminUsers() {
   const invalidate = useInvalidate()

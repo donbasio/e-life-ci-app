@@ -5,8 +5,20 @@ const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const isConfigured = Boolean(url && anonKey)
 
 /** Client Supabase (clé publishable). Sécurité : RLS + chiffrement serveur du coffre-fort. */
+// Session conservée le temps de l'onglet / de l'application uniquement (sessionStorage) :
+// fermer le navigateur ou l'application installée déconnecte. Une ancienne session restée
+// dans localStorage (versions précédentes) est effacée.
+const sessionStore = (() => {
+  try {
+    localStorage.removeItem('elife-auth')
+    return window.sessionStorage
+  } catch {
+    return undefined
+  }
+})()
+
 export const sb = createClient(url ?? 'http://localhost:54321', anonKey ?? 'public-anon-key', {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'elife-auth' }
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'elife-auth', storage: sessionStore }
 })
 
 export const SITES_BUCKET = 'sites'

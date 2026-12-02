@@ -1,3 +1,4 @@
+import type * as React from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Loader2, ShieldAlert } from 'lucide-react'
 import { useAuth } from '@/lib/auth'
@@ -13,7 +14,16 @@ export function RequireAuth() {
   if (loading) return <FullScreenLoader />
   if (!session) return <Navigate to="/connexion" replace state={{ from: location }} />
   if (!profile) return <FullScreenLoader />
+  // Mot de passe temporaire : changement obligatoire avant toute autre page
+  if (profile.must_change_password && location.pathname !== '/nouveau-mot-de-passe') return <Navigate to="/nouveau-mot-de-passe" replace />
   return <Outlet />
+}
+
+/** Accueil selon le rôle : l'électricien arrive sur ses interventions */
+export function HomeRedirect({ children }: { children: React.ReactNode }) {
+  const { profile } = useAuth()
+  if (profile?.role === 'electricien') return <Navigate to="/mes-interventions" replace />
+  return <>{children}</>
 }
 
 export function Require({ permission }: { permission: Permission }) {

@@ -7,7 +7,9 @@ const MATRIX = {
   'billing.override': ['admin'],
   'delete': ['admin'],
   'admin.access': ['admin'],
-  'supervision.access': ['admin', 'integrateur']
+  'supervision.access': ['admin', 'integrateur'],
+  'team.access': ['admin', 'integrateur', 'commercial'],
+  'field.access': ['electricien']
 } as const satisfies Record<string, readonly Role[]>
 
 export type Permission = keyof typeof MATRIX | 'vault.access'

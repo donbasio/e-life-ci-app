@@ -28,6 +28,7 @@ import { Avatar } from '@/components/Avatar'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { FilterBar, InfoRow } from '@/components/ui-kit'
+import { InspectionPanel } from '../inspections/InspectionPanel'
 
 const nul = (v: string) => (v.trim() ? v.trim() : null)
 const ACTIVE: InterventionStatus[] = ['a_planifier', 'planifie', 'en_cours', 'en_attente']
@@ -322,6 +323,7 @@ export function InterventionPage() {
               {i.access_notes && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"><b>Accès / sur place :</b> <span className="whitespace-pre-wrap">{i.access_notes}</span></div>}
             </CardContent>
           </Card>
+          {(i.type === 'inspection') && <InspectionPanel intervention={i} mode="bureau" />}
           <MaterialsEditor interventionId={i.id} />
           <NotesPanel interventionId={i.id} />
         </div>
@@ -415,7 +417,7 @@ function MaterialsEditor({ interventionId }: { interventionId: string }) {
   )
 }
 
-function NotesPanel({ interventionId }: { interventionId: string }) {
+export function NotesPanel({ interventionId }: { interventionId: string }) {
   const invalidate = useInvalidate()
   const { profile, can } = useAuth()
   const { data: notes } = useNotes(interventionId)

@@ -331,3 +331,56 @@ do $$ declare r jsonb; begin
   if exists (select 1 from audit_log where changes::text like '%jeton-de-test%') then raise exception 'ECHEC: jeton dans l''audit'; end if;
   raise notice 'OK  redémarrage HA : jeton chiffré et illisible, adresse locale refusée, intégrateur seul, commande unique, trace';
 end $$;
+
+-- ===== Rôle Électricien : uniquement ses interventions, relevé d'inspection
+insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
+ ('e0000000-0000-0000-0000-0000000000e1','elec@e-life.ci','{"role":"electricien"}','{"full_name":"Électricien"}');
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+insert into interventions (site_id, type, title, assignees) values
+ ((select id from sites where name = 'Villa Cocody' limit 1), 'inspection', 'Inspection tableau électrique', array['e0000000-0000-0000-0000-0000000000e1']::uuid[])
+returning id as insp_id \gset
+insert into interventions (site_id, type, title) values ((select id from sites where name = 'Villa Bingerville'), 'installation', 'Chantier non attribué');
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-0000000000e1';
+do $$ begin
+  if (select count(*) from interventions) <> 1 then raise exception 'ECHEC: l''électricien voit % interventions', (select count(*) from interventions); end if;
+  if (select count(*) from sites) <> 1 or (select count(*) from clients) <> 1 then raise exception 'ECHEC: sites/clients visibles'; end if;
+  if exists (select 1 from quotes) or exists (select 1 from invoices) or exists (select 1 from vault_entries) or exists (select 1 from site_monitors) then
+    raise exception 'ECHEC: électricien voit devis / factures / coffre / supervision';
+  end if;
+end $$;
+insert into inspection_items (intervention_id, category, action, poles, rating_a, sensitivity_ma, diff_type, location, quantity, urgency, photo)
+values (:'insp_id', 'differentiel', 'remplacer', '2P', 40, 30, 'A', 'Tableau principal', 1, 'danger', 'data:image/jpeg;base64,AAAA'),
+       (:'insp_id', 'alim_camera', 'creer', null, null, null, null, 'Portail', 2, 'normale', null);
+update interventions set status = 'en_cours', title = 'piraté', assignees = '{}' where id = :'insp_id';
+do $$ begin
+  if (select title from interventions) <> 'Inspection tableau électrique' or (select status from interventions) <> 'en_cours'
+     or cardinality((select assignees from interventions)) <> 1 then raise exception 'ECHEC: électricien a modifié autre chose que le statut'; end if;
+  begin insert into clients (type, name) values ('particulier', 'X'); raise exception 'ECHEC: électricien crée un client';
+  exception when insufficient_privilege then null; end;
+end $$;
+insert into inspection_reports (intervention_id, overall, observations, submitted_at) values (:'insp_id', 'danger', 'Différentiel HS', now());
+do $$ begin
+  if (select status from interventions) <> 'termine' then raise exception 'ECHEC: intervention non terminée'; end if;
+  if not exists (select 1 from intervention_notes where body like 'Relevé d''inspection envoyé : 2 point(s)%DANGER%') then raise exception 'ECHEC: note d''envoi'; end if;
+  begin insert into inspection_items (intervention_id, category) values ((select id from interventions), 'prise');
+    raise exception 'ECHEC: ajout après envoi';
+  exception when insufficient_privilege then null; end;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+do $$ begin
+  if (select count(*) from inspection_items) <> 2 then raise exception 'ECHEC: bureau ne voit pas le relevé'; end if;
+end $$;
+reset role;
+do $$ begin
+  if exists (select 1 from audit_log where changes::text like '%data:image%') then raise exception 'ECHEC: photo dans l''audit'; end if;
+  raise notice 'OK  électricien : ses interventions seulement, statut seul, relevé d''inspection, envoi verrouillé, photo hors audit';
+end $$;
+
+-- ===== Mot de passe temporaire : levé dès que le mot de passe est changé
+update profiles set must_change_password = true where id = 'e0000000-0000-0000-0000-0000000000e1';
+update auth.users set encrypted_password = 'nouveau-hash' where id = 'e0000000-0000-0000-0000-0000000000e1';
+do $$ begin
+  if (select must_change_password from profiles where id = 'e0000000-0000-0000-0000-0000000000e1') then raise exception 'ECHEC: drapeau non levé'; end if;
+  raise notice 'OK  mot de passe temporaire : obligation levée au changement de mot de passe';
+end $$;

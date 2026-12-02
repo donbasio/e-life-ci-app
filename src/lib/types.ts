@@ -1,5 +1,5 @@
 /** Types du projet Supabase « E-LIFE APP » */
-export type Role = 'admin' | 'integrateur' | 'commercial'
+export type Role = 'admin' | 'integrateur' | 'commercial' | 'electricien'
 export type ClientType = 'particulier' | 'entreprise'
 export type ContactRole = 'proprietaire' | 'architecte' | 'electricien' | 'gestionnaire' | 'autre'
 export type InstallationType = 'residentiel' | 'tertiaire'
@@ -22,6 +22,7 @@ export interface Profile {
   phone: string | null
   role: Role
   vault_access: boolean
+  must_change_password: boolean
   is_active: boolean
   color: string
   avatar: string | null
@@ -308,7 +309,7 @@ export interface SiteEvent {
 }
 
 // ---------------------------------------------------------------- Chantiers & interventions
-export type InterventionType = 'installation' | 'modification' | 'maintenance' | 'depannage' | 'visite'
+export type InterventionType = 'inspection' | 'installation' | 'modification' | 'maintenance' | 'depannage' | 'visite'
 export type InterventionStatus = 'a_planifier' | 'planifie' | 'en_cours' | 'en_attente' | 'termine' | 'annule'
 export type InterventionPriority = 'basse' | 'normale' | 'haute' | 'urgente'
 export type MaterialStatus = 'a_prevoir' | 'commande' | 'en_stock' | 'sur_site'
@@ -349,4 +350,36 @@ export interface InterventionNote {
   author_id: string | null
   body: string
   created_at: string
+}
+
+// ---------------------------------------------------------------- Inspections électriques
+export type InspectionCategory = 'disjoncteur' | 'differentiel' | 'dpn' | 'interrupteur' | 'prise' | 'alim_camera' | 'cablage' | 'tableau' | 'autre'
+export type InspectionAction = 'remplacer' | 'creer' | 'reparer' | 'controler'
+export type InspectionUrgency = 'normale' | 'prioritaire' | 'danger'
+export type InspectionOverall = 'conforme' | 'travaux_a_prevoir' | 'danger'
+export interface InspectionItem {
+  id: string
+  intervention_id: string
+  category: InspectionCategory
+  action: InspectionAction
+  poles: string | null
+  rating_a: number | null
+  sensitivity_ma: number | null
+  curve: string | null
+  diff_type: string | null
+  spec: string | null
+  location: string | null
+  quantity: number
+  urgency: InspectionUrgency
+  notes: string | null
+  photo: string | null
+  created_by: string | null
+  created_at: string
+}
+export interface InspectionReport {
+  intervention_id: string
+  overall: InspectionOverall | null
+  observations: string | null
+  submitted_at: string | null
+  submitted_by: string | null
 }
