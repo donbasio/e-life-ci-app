@@ -332,6 +332,42 @@ do $$ declare r jsonb; begin
   raise notice 'OK  redémarrage HA : jeton chiffré et illisible, adresse locale refusée, intégrateur seul, commande unique, trace';
 end $$;
 
+-- ===== Routeurs pilotés via Home Assistant (bouton de redémarrage uniquement)
+set role authenticated;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000a';
+select monitor_router_save((select id from site_monitors where system = 'home_assistant'), null, 'ASUS TUF-AX4200', 'button.TUF_AX4200_reboot') as rt \gset
+do $$ begin
+  begin perform monitor_router_save((select id from site_monitors where system = 'home_assistant'), null, 'X', 'switch.lumiere_salon');
+    raise exception 'ECHEC: entité non bouton acceptée';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+  begin perform monitor_router_save((select id from site_monitors where system = 'home_assistant'), null, 'Doublon', 'button.tuf_ax4200_reboot');
+    raise exception 'ECHEC: doublon accepté';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+  if (select entity_id from monitor_routers) <> 'button.tuf_ax4200_reboot' then raise exception 'ECHEC: entité normalisée'; end if;
+  begin perform monitor_router_prepare((select id from monitor_routers), 'e0000000-0000-0000-0000-00000000000a');
+    raise exception 'ECHEC: préparation routeur depuis l''application';
+  exception when insufficient_privilege then null; end;
+end $$;
+set request.jwt.claim.sub = 'e0000000-0000-0000-0000-00000000000c';
+do $$ begin
+  if exists (select 1 from monitor_routers) then raise exception 'ECHEC: commercial voit les routeurs'; end if;
+  begin perform monitor_router_save((select id from site_monitors where system = 'home_assistant'), null, 'Pirate', 'button.x_reboot');
+    raise exception 'ECHEC: commercial ajoute un routeur';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+end $$;
+reset role;
+do $$ declare r jsonb; begin
+  begin perform monitor_router_prepare((select id from monitor_routers), 'e0000000-0000-0000-0000-00000000000c');
+    raise exception 'ECHEC: commercial redémarre le routeur';
+  exception when raise_exception then if sqlerrm like 'ECHEC%' then raise; end if; end;
+  r := monitor_router_prepare((select id from monitor_routers), 'e0000000-0000-0000-0000-00000000000b');
+  if r ->> 'entity_id' <> 'button.tuf_ax4200_reboot' or r ->> 'url' <> 'https://abcd1234.ui.nabu.casa' then raise exception 'ECHEC: préparation routeur'; end if;
+  if not exists (select 1 from site_events where kind = 'router_reboot' and title like 'ASUS TUF-AX4200 : redémarrage demandé par %') then raise exception 'ECHEC: trace routeur'; end if;
+  perform monitor_router_result((select id from monitor_routers), 'entité introuvable');
+  if not exists (select 1 from site_events where kind = 'router_reboot_failed') then raise exception 'ECHEC: trace échec'; end if;
+  raise notice 'OK  routeurs : bouton uniquement, entité normalisée, doublon refusé, intégrateur seul, trace';
+end $$;
+
 -- ===== Rôle Électricien : uniquement ses interventions, relevé d'inspection
 insert into auth.users (id, email, raw_app_meta_data, raw_user_meta_data) values
  ('e0000000-0000-0000-0000-0000000000e1','elec@e-life.ci','{"role":"electricien"}','{"full_name":"Électricien"}');
